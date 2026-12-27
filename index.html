@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sala giochi alla lavagna</title>
+<meta name="claude:search" content="Sala giochi in italiano con Tris, Impiccato, Dama, Scacchi, Nomi Cose Città e Battaglia Navale, Ultima carta, Blackjack e Poker italiano, contro il computer o in compagnia, in stile lavagna di scuola.">
+<style>
+/* ===== COLORI: modifica qui ===== */
+:root{--bg:#e9eef0;--ink:#17272b;--muted:#4c6166;--card:#fff;--slate:#1f4a40;--wood:#b98552;--chalk:#f4f6ee;--x:#ffd95a;--o:#ff9fb4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a1d;--ink:#e8efec;--muted:#a5b8b5;--card:#19272b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101a1d;--ink:#e8efec;--muted:#a5b8b5;--card:#19272b;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+header,main,footer{max-width:960px;margin:auto;padding:16px}
+header{display:flex;align-items:center;gap:14px}
+h1,h2,h3{font-family:"Chalkboard SE","Comic Sans MS",ui-rounded,system-ui,sans-serif;line-height:1.2;margin:0}
+p{margin:6px 0}
+.gioco{display:grid;gap:20px;justify-items:center}
+@media(min-width:760px){.gioco{grid-template-columns:minmax(0,1fr) 340px;align-items:start}}
+.lavagna{width:100%;max-width:460px;background:var(--slate);border:12px solid var(--wood);border-radius:14px;padding:16px;color:var(--chalk)}
+#stato{text-align:center;font-size:1.25rem;min-height:2em;margin:0 0 8px}
+.campo{position:relative;aspect-ratio:1}
+#griglia{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);height:100%}
+.cella{appearance:none;background:none;border:0 solid #f4f6eeaa;padding:14%;cursor:pointer;min-width:0;min-height:0}
+.cella:nth-child(3n+1),.cella:nth-child(3n+2){border-right-width:4px}
+.cella:nth-child(-n+6){border-bottom-width:4px}
+.cella:not([aria-disabled="true"]):hover{background:#ffffff14}
+.cella svg{width:100%;height:100%;display:block}
+.vince{background:#ffffff26!important}
+.tratto{fill:none;stroke-width:11;stroke-linecap:round;stroke-dasharray:1;animation:disegna .35s ease-out both}
+@keyframes disegna{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+#linea{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:var(--chalk)}
+.pannello{width:100%;max-width:460px;display:grid;gap:14px}
+.punti{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-radius:10px;padding:10px;text-align:center}
+.punti b{display:block;font-size:2rem;font-variant-numeric:tabular-nums}
+fieldset{border:0;padding:0;margin:0}legend{font-weight:600;margin-bottom:4px}
+select,.btn{width:100%;font:inherit;padding:11px;border-radius:8px;border:2px solid var(--muted);background:var(--card);color:var(--ink)}
+.btn{cursor:pointer;font-weight:600}
+.btn.primario{background:var(--slate);border-color:var(--slate);color:var(--chalk)}
+:focus-visible{outline:3px solid #e8890c;outline-offset:2px}
+.cella:focus-visible{outline-offset:-6px}
+.info{display:grid;gap:28px;margin-top:40px}
+.info article{display:grid;grid-template-columns:96px 1fr;gap:18px;align-items:start}
+.info svg{width:96px;height:96px;background:var(--slate);border-radius:12px;fill:none;stroke:var(--chalk);stroke-width:4;stroke-linecap:round}
+@media(max-width:480px){.info article{grid-template-columns:1fr}}
+ul{margin:6px 0;padding-left:20px}
+footer{color:var(--muted);text-align:center;margin-top:24px}
+@media(prefers-reduced-motion:reduce){.tratto{animation:none}}
+#griglia{grid-template:repeat(var(--n),1fr)/repeat(var(--n),1fr)}
+.cella{border-width:0}
+.cella.dx{border-right-width:4px}.cella.giu{border-bottom-width:4px}
+.n4 .cella{padding:11%}
+.mini{position:relative;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:5px;min-width:0;min-height:0;border:0 solid var(--chalk)}
+.mini.dx{border-right-width:4px}.mini.giu{border-bottom-width:4px}
+.mini.attiva{background:#ffd95a2b}
+.mini .cella{border-color:#f4f6ee55}
+.mini .cella.dx{border-right-width:1px}.mini .cella.giu{border-bottom-width:1px}
+.mini .tratto{stroke-width:14}
+.esito{position:absolute;inset:8%;pointer-events:none;display:grid;place-items:center;font-size:2.5rem}
+.esito svg{width:100%;height:100%}
+.presa .cella{opacity:.2}
+#regola{font-size:.9rem;color:var(--muted)}
+@media(max-width:480px){.lavagna{border-width:7px;padding:8px}}
+.cella.scelta{background:#ffd95a55}
+[hidden]{display:none!important}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px}
+@media(min-width:760px){nav{grid-template-columns:repeat(9,1fr)}}
+nav button{font:inherit;font-size:.8rem;line-height:1.2;padding:8px 2px;background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:10px;cursor:pointer;display:grid;justify-items:center;gap:4px}
+nav button[aria-pressed="true"]{border-color:var(--ink);font-weight:700}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#st{text-align:center;font-size:1.15rem;margin:0 0 10px}
+.punti{grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none}
+#opz{display:grid;gap:8px}
+#opz input,.campo-n input{width:100%;font:inherit;padding:9px;border-radius:8px;border:1px solid #888}
+.scac{display:grid;grid-template-columns:repeat(var(--n),1fr);aspect-ratio:1;grid-auto-rows:1fr}
+.q{padding:0;border:0;min-width:0;min-height:0;background:#e9d9b6;cursor:pointer;aspect-ratio:1;color:#fff}
+.q.scura{background:#8a6242}.q.sel{background:#ffd95a}.q.meta{box-shadow:inset 0 0 0 4px #ffd95a}
+.q svg{width:100%;height:100%;display:block}
+.q svg.w{fill:#fff;stroke:#222}.q svg.b{fill:#222;stroke:#eee}
+.q svg{stroke-width:1.5;stroke-linejoin:round}
+.q.mare{background:#2b6f8f;border:1px solid #9fd0e055;font-size:clamp(12px,3.5vw,20px)}
+.q.nave{background:#9aa5a8}.q.colpito{background:#d9702b}.q.affondata{background:#7d2430}
+.forca{display:block;max-width:240px;margin:auto;fill:none;stroke:var(--chalk);stroke-width:5;stroke-linecap:round}
+.parola{text-align:center;font-size:1.8rem;font-weight:700;overflow-wrap:anywhere}
+.tasti{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.tasti button{font:inherit;padding:8px 0;border-radius:6px;border:0;background:var(--chalk);color:#17272b}
+.tasti button:disabled{opacity:.3}
+.campo-n{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.campo-n span{width:100%}.campo-n input{flex:1;width:auto;min-width:0}
+#crono{text-align:center}
+.c{display:inline-block;min-width:38px;padding:6px 4px;margin:2px;border-radius:6px;background:#fff;color:#111;text-align:center;font-weight:700;line-height:1.15;vertical-align:middle;border:1px solid #999}
+.c.rossa{color:#b3152b}.c.dorso{height:50px;background:repeating-linear-gradient(45deg,#8a2f3c 0 4px,#c9707c 4px 8px)}
+.c.u{font-size:1.3rem;padding:14px 6px;color:#fff}.u.rosso{background:#c62f3b}.u.giallo{background:#f2c230;color:#222}.u.verde{background:#23814a}.u.blu{background:#2660b8}.u.nero{background:#222}
+.mano{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}.mano button{background:none;border:0;padding:0;cursor:pointer;font:inherit}
+.mano button:disabled{opacity:.4}.mano [aria-pressed="true"]{transform:translateY(-10px);outline:3px solid #ffd95a}
+.mosse{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.mosse .btn{flex:1;width:auto;min-width:90px}
+.attiva-m{background:#ffffff22;border-radius:8px}
+#sp{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}
+.rete{background:var(--card);border-radius:10px;padding:10px;margin-bottom:16px}
+.rete summary{font-weight:600;cursor:pointer}.rete .btn{width:auto;margin-top:8px}
+.rete input{font:inherit;width:8em;padding:11px;border-radius:8px;border:2px solid var(--muted)}
+</style>
+</head>
+<body>
+
+<header>
+  <svg width="56" height="56" viewBox="0 0 64 64" role="img" aria-label="Logo della sala giochi">
+    <rect width="64" height="64" rx="14" fill="#1f4a40"/>
+    <path d="M24 10v44M42 10v44M10 24h44M10 42h44" stroke="#f4f6ee" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+    <path d="M12 12l8 8m0-8l-8 8M44 44l8 8m0-8l-8 8" stroke="#ffd95a" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="33" cy="33" r="5" fill="none" stroke="#ff9fb4" stroke-width="4"/>
+  </svg>
+  <div><h1>Sala giochi alla lavagna</h1><p>Nove giochi per l’intervallo.</p></div>
+</header>
+
+<main>
+<nav aria-label="Scegli il gioco"></nav>
+<details class="rete"><summary>Online (2 telefoni)</summary>
+  <button class="btn" id="crea" type="button">Crea una stanza</button>
+  <input id="codice" maxlength="6" aria-label="Codice della stanza" placeholder="codice" autocomplete="off">
+  <button class="btn" id="entra" type="button">Entra</button>
+  <button class="btn" id="copia" type="button">Copia link</button>
+  <button class="btn" id="esci" type="button">Esci</button>
+  <p id="rete" role="status" aria-live="polite">Tris, Dama e Scacchi: crea una stanza o entra con il codice.</p>
+</details>
+<div id="p-tris">
+  <section class="gioco" aria-label="Area di gioco">
+    <div class="lavagna">
+      <p id="stato" role="status" aria-live="polite"></p>
+      <div class="campo">
+        <div id="griglia" role="group" aria-label="Griglia 3 per 3. Usa le frecce o i tasti da 1 a 9."></div>
+        <svg id="linea" viewBox="0 0 300 300" aria-hidden="true"></svg>
+      </div>
+    </div>
+
+    <div class="pannello">
+      <div class="punti" aria-label="Segnapunti">
+        <div>X<b id="pX">0</b></div><div>O<b id="pO">0</b></div><div>Pareggi<b id="pP">0</b></div>
+      </div>
+      <fieldset>
+        <legend>Gioco</legend>
+        <select id="gioco" aria-label="Scegli il tipo di Tris">
+          <option value="classico">Classico 3×3</option>
+          <option value="quattro">A quattro (4×4)</option>
+          <option value="contrario">Chi fa tris perde</option>
+          <option value="ultimate">Tris nel Tris</option>
+          <option value="tre">Con tre pedine</option>
+        </select>
+        <p id="regola"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Modalità</legend>
+        <select id="modo" aria-label="Scegli la modalità di gioco">
+          <option value="due">2 giocatori</option>
+          <option value="facile">Contro CPU: facile</option>
+          <option value="media" selected>Contro CPU: media</option>
+          <option value="difficile">Contro CPU: difficile</option>
+        </select>
+      </fieldset>
+      <button class="btn primario" id="nuova" aria-label="Inizia una nuova partita">Nuova partita</button>
+      <button class="btn" id="azzera" aria-label="Azzera il punteggio">Azzera punteggio</button>
+    </div>
+  </section>
+
+  <!-- ===== CONTENUTI: testi liberamente sostituibili ===== -->
+  <section class="info" aria-label="Regole, storia e varianti">
+    <article>
+      <svg viewBox="0 0 96 96" aria-hidden="true"><path d="M36 14v68M60 14v68M14 36h68M14 60h68" opacity=".6"/><path d="M18 18l12 12m0-12L18 30M42 42l12 12m0-12L42 54M66 66l12 12m0-12L66 78" stroke="#ffd95a"/><path d="M16 16l64 64" stroke-width="3"/></svg>
+      <div><h2>Regole in breve</h2>
+        <ul><li>Comincia la X, poi si gioca a turno.</li><li>Ogni segno va in una casella libera.</li><li>Vince chi ne allinea tre in riga, colonna o diagonale.</li><li>Griglia piena senza tris: pareggio.</li></ul>
+        <p>Contro la CPU tu sei la X.</p></div>
+    </article>
+    <article>
+      <svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="34"/><path d="M48 14v68M14 48h68M24 24l48 48M72 24L24 72" opacity=".5"/><g fill="#ffd95a" stroke="none"><circle cx="48" cy="14" r="7"/><circle cx="48" cy="48" r="7"/><circle cx="48" cy="82" r="7"/></g></svg>
+      <div><h2>Storia e curiosità</h2>
+        <p>Nell’antica Roma si giocava con sassolini su tavole incise: un parente del Tris di oggi.</p>
+        <p>Nel 1952 A. S. Douglas creò <em>OXO</em>, un Tris per il computer EDSAC, tra i primi videogiochi della storia.</p>
+        <p>Se nessuno sbaglia, la partita finisce sempre in pareggio.</p></div>
+    </article>
+    <article>
+      <svg viewBox="0 0 96 96" aria-hidden="true"><path d="M30 14v68M48 14v68M66 14v68M14 30h68M14 48h68M14 66h68" opacity=".6"/><circle cx="39" cy="39" r="5" stroke="#ff9fb4"/><path d="M53 53l8 8m0-8l-8 8" stroke="#ffd95a"/></svg>
+      <div><h2>Le varianti</h2>
+        <ul><li><strong>4×4:</strong> servono quattro segni in fila.</li><li><strong>Chi fa tris perde:</strong> evita di allinearne tre.</li><li><strong>Tris nel Tris:</strong> la casella che scegli decide in quale griglia giocherà l’avversario.</li><li><strong>Con tre pedine:</strong> piazzate le tre, a ogni turno ne sposti una in una casella libera.</li></ul></div>
+    </article>
+  </section>
+</div>
+<div id="altro" hidden>
+  <section class="gioco" aria-label="Area di gioco">
+    <div class="lavagna"><p id="st" role="status" aria-live="polite"></p><div id="area"></div></div>
+    <div class="pannello">
+      <div class="punti" id="sp" aria-label="Segnapunti"></div>
+      <div id="opz"></div>
+      <button class="btn primario" id="n2" aria-label="Inizia una nuova partita">Nuova partita</button>
+      <button class="btn" id="z2" aria-label="Azzera il punteggio di questo gioco">Azzera punteggio</button>
+    </div>
+  </section>
+  <section id="guida"></section>
+</div>
+</main>
+
+<footer>Sala giochi alla lavagna. Il punteggio resta salvato solo in questo browser.</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const SEGNI = {
+  X: '<svg viewBox="0 0 100 100" aria-hidden="true" stroke="var(--x)"><path class="tratto" pathLength="1" d="M15 15L85 85"/><path class="tratto" pathLength="1" d="M85 15L15 85" style="animation-delay:.15s"/></svg>',
+  O: '<svg viewBox="0 0 100 100" aria-hidden="true" stroke="var(--o)"><circle class="tratto" pathLength="1" cx="50" cy="50" r="38"/></svg>'
+};
+const REGOLE = {
+  tre: "Hai tre pedine. Quando sono tutte in campo, tocca una tua pedina e poi una casella libera.",
+  classico: "Tre in fila per vincere.",
+  quattro: "Quattro in fila per vincere.",
+  contrario: "Chi allinea tre segni perde.",
+  ultimate: "Vinci tre griglie in fila. La casella scelta indica la griglia dell’avversario (evidenziata in giallo)."
+};
+// Tutte le righe, colonne e diagonali di una griglia n×n
+function linee(n) {
+  const k = [...Array(n).keys()];
+  return [...k.map(r => k.map(c => r*n+c)), ...k.map(c => k.map(r => r*n+c)),
+          k.map(i => i*n+i), k.map(i => i*n+n-1-i)];
+}
+const L3 = linee(3), L4 = linee(4);
+const trova = (c, l) => l.find(a => c[a[0]] && c[a[0]] !== "=" && a.every(i => c[i] === c[a[0]]));
+const altro = s => s === "X" ? "O" : "X";
+const caso = a => a[Math.floor(Math.random() * a.length)];
+
+let scelta = -1, S, gioco, celle = [], minis = [], attesa;
+let punti = {X:0, O:0, P:0};
+try { const s = JSON.parse(localStorage.getItem("tris-punti")); if (s) punti = {...punti, ...s}; } catch (e) {}
+const contro = () => $("modo").value !== "due";
+
+// ===== Regole (usate sia dal gioco sia dalla CPU) =====
+// S: c = caselle, g = griglie piccole (ultimate), att = griglia obbligata (-1 = libera)
+function mosse(S) {
+  // Tre pedine, fase di spostamento: mossa = 100 + partenza*9 + arrivo
+  if (gioco === "tre" && S.c.filter(v => v === S.turno).length === 3)
+    return S.c.flatMap((v,da) => v === S.turno ? S.c.flatMap((w,a) => w ? [] : [100 + da*9 + a]) : []);
+  return S.c.map((v,i) => {
+    if (v) return -1;
+    if (gioco !== "ultimate") return i;
+    const b = Math.floor(i/9);
+    return !S.g[b] && (S.att < 0 || S.att === b) ? i : -1;
+  }).filter(i => i >= 0);
+}
+function gioca(S, i) {
+  const n = {c: S.c.slice(), g: S.g.slice(), att: -1, turno: altro(S.turno), esito: "", linea: null};
+  const s = S.turno;
+  if (i >= 100) { n.c[Math.floor((i-100)/9)] = ""; i = (i-100) % 9; }
+  n.c[i] = s;
+  if (gioco === "ultimate") {
+    const b = Math.floor(i/9), mini = n.c.slice(b*9, b*9+9);
+    if (trova(mini, L3)) n.g[b] = s; else if (mini.every(Boolean)) n.g[b] = "=";
+    n.att = n.g[i%9] ? -1 : i%9;
+    n.linea = trova(n.g, L3);
+  } else n.linea = trova(n.c, gioco === "quattro" ? L4 : L3);
+  if (n.linea) n.esito = gioco === "contrario" ? altro(s) : s;
+  else if (!mosse(n).length) n.esito = "=";
+  return n;
+}
+
+// ===== CPU: negamax con potatura alfa-beta =====
+function peso(c, l) {
+  let t = 0;
+  for (const a of l) {
+    let x = 0, o = 0, p = 0;
+    for (const i of a) { if (c[i] === "X") x++; else if (c[i] === "O") o++; else if (c[i]) p++; }
+    if (!p && !o) t += x*x; else if (!p && !x) t -= o*o;
+  }
+  return t;
+}
+function stima(S) {
+  let v = 0;
+  if (gioco === "tre") v = peso(S.c, L3);
+  if (gioco === "quattro") v = peso(S.c, L4);
+  if (gioco === "ultimate") {
+    v = 25 * peso(S.g, L3);
+    S.g.forEach((g, b) => { if (!g) v += peso(S.c.slice(b*9, b*9+9), L3); });
+  }
+  return S.turno === "X" ? v : -v;
+}
+function negamax(S, d, a, b) {
+  if (S.esito) return S.esito === "=" ? 0 : (S.esito === S.turno ? 1 : -1) * (100000 + d);
+  if (!d) return stima(S);
+  for (const i of mosse(S)) {
+    a = Math.max(a, -negamax(gioca(S, i), d-1, -b, -a));
+    if (a >= b) break;
+  }
+  return a;
+}
+function mossaCPU() {
+  const m = mosse(S), livello = $("modo").value;
+  if (livello === "facile") return caso(m);
+  const d = livello === "media" ? 2 : gioco === "quattro" ? 5 : gioco === "ultimate" ? 4 : gioco === "tre" ? 6 : 9;
+  const voti = m.map(i => -negamax(gioca(S, i), d-1, -Infinity, Infinity));
+  const top = Math.max(...voti);
+  return caso(m.filter((_, k) => voti[k] === top));
+}
+
+// ===== Griglia =====
+const bordi = (el, i, n) => { if (i%n < n-1) el.classList.add("dx"); if (i < n*(n-1)) el.classList.add("giu"); };
+function cella(padre, i, pos, n) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "cella"; bordi(b, pos, n);
+  b.onclick = () => { if (!(contro() && S.turno === "O")) tocco(i); };
+  celle[i] = b; padre.append(b);
+}
+function costruisci() {
+  const gr = $("griglia"), n = gioco === "quattro" ? 4 : 3;
+  gr.innerHTML = ""; celle = []; minis = [];
+  gr.style.setProperty("--n", n);
+  gr.className = "n" + n;
+  for (let i = 0; i < n*n; i++) {
+    if (gioco !== "ultimate") { cella(gr, i, i, n); continue; }
+    const d = document.createElement("div");
+    d.className = "mini"; bordi(d, i, 3); gr.append(d); minis.push(d);
+    for (let j = 0; j < 9; j++) cella(d, i*9+j, j, 3);
+  }
+}
+// Posizione (riga, colonna) sulla griglia intera, e inverso
+const lato = () => gioco === "ultimate" ? 9 : gioco === "quattro" ? 4 : 3;
+function riga_col(i) {
+  if (gioco !== "ultimate") return [Math.floor(i/lato()), i%lato()];
+  const b = Math.floor(i/9), c = i%9;
+  return [Math.floor(b/3)*3 + Math.floor(c/3), (b%3)*3 + c%3];
+}
+function indice(r, c) {
+  return gioco !== "ultimate" ? r*lato()+c : (Math.floor(r/3)*3 + Math.floor(c/3))*9 + (r%3)*3 + c%3;
+}
+function aggiorna() {
+  const ok = S.esito ? [] : mosse(S);
+  celle.forEach((b, i) => {
+    const [r, c] = riga_col(i);
+    b.setAttribute("aria-label", `Riga ${r+1}, colonna ${c+1}: ${S.c[i] || "vuota"}`);
+    const libera = sposta() ? !S.esito && (S.c[i] === S.turno || (scelta >= 0 && !S.c[i])) : ok.includes(i);
+    b.setAttribute("aria-disabled", String(!libera));
+    b.classList.toggle("scelta", i === scelta);
+  });
+  minis.forEach((d, b) => {
+    d.classList.toggle("attiva", !S.esito && !S.g[b] && (S.att < 0 || S.att === b));
+    if (S.g[b] && !d.querySelector(".esito")) {
+      d.classList.add("presa");
+      d.insertAdjacentHTML("beforeend", `<div class="esito" role="img" aria-label="Griglia ${b+1}: ${S.g[b] === "=" ? "pari" : "vinta da " + S.g[b]}">${SEGNI[S.g[b]] || "="}</div>`);
+    }
+  });
+}
+// Con tre pedine in campo: prima si sceglie la pedina, poi la destinazione
+const sposta = () => gioco === "tre" && S.c.filter(v => v === S.turno).length === 3;
+function tocco(i) {
+  if (S.esito) return;
+  if (!sposta()) return mossa(i);
+  if (S.c[i] === S.turno) {
+    scelta = i; aggiorna();
+    $("stato").textContent = "Pedina scelta: ora tocca una casella libera";
+  } else if (scelta >= 0 && !S.c[i]) mossa(100 + scelta*9 + i);
+}
+function nuovaPartita() {
+  scelta = -1;
+  clearTimeout(attesa);
+  gioco = $("gioco").value;
+  S = {c: Array(gioco === "ultimate" ? 81 : gioco === "quattro" ? 16 : 9).fill(""), g: Array(9).fill(""), att: -1, turno: "X", esito: ""};
+  costruisci(); aggiorna();
+  $("linea").innerHTML = "";
+  $("regola").textContent = REGOLE[gioco];
+  $("stato").textContent = contro() ? "Tocca a te (X)" : "Turno di X";
+}
+function mossa(i) {
+  if (S.esito || !mosse(S).includes(i)) return;
+  const chi = S.turno;
+  S = gioca(S, i);
+  if (i >= 100) { celle[Math.floor((i-100)/9)].innerHTML = ""; i = (i-100) % 9; }
+  celle[i].innerHTML = SEGNI[chi];
+  scelta = -1;
+  aggiorna();
+  if (S.esito) return fine();
+  const [r, c] = riga_col(i), dove = `${chi} in riga ${r+1}, colonna ${c+1}.`;
+  if (contro() && S.turno === "O") {
+    $("stato").textContent = `${dove} La CPU pensa…`;
+    attesa = setTimeout(() => mossa(mossaCPU()), 500);
+  } else $("stato").textContent = contro() ? `${dove} Tocca a te` : `Turno di ${S.turno}`;
+}
+function fine() {
+  const v = S.esito;
+  punti[v === "=" ? "P" : v]++;
+  if (S.linea) {
+    const n = gioco === "quattro" ? 4 : 3, lungo = 300/n;
+    const xy = k => [(k%n + .5)*lungo, (Math.floor(k/n) + .5)*lungo];
+    const [x1,y1] = xy(S.linea[0]), [x2,y2] = xy(S.linea[S.linea.length-1]);
+    $("linea").innerHTML = `<path class="tratto" pathLength="1" style="animation-delay:.3s" d="M${x1} ${y1}L${x2} ${y2}"/>`;
+    S.linea.forEach(k => (gioco === "ultimate" ? minis : celle)[k].classList.add("vince"));
+  }
+  $("stato").textContent = v === "=" ? "Pareggio!" : !contro() ? `Vince ${v}!` : v === "X" ? "Hai vinto!" : "Vince la CPU (O)";
+  salva();
+}
+
+// ===== Punteggio e controlli =====
+function salva() {
+  ["X","O","P"].forEach(k => $("p"+k).textContent = punti[k]);
+  try { localStorage.setItem("tris-punti", JSON.stringify(punti)); } catch (e) {}
+}
+$("nuova").onclick = $("modo").onchange = $("gioco").onchange = nuovaPartita;
+$("azzera").onclick = () => { punti = {X:0, O:0, P:0}; salva(); };
+// Tastiera: frecce per spostarsi; 1-9 nelle griglie 3×3
+$("griglia").setAttribute("aria-label", "Griglia di gioco. Usa le frecce per spostarti.");
+$("griglia").addEventListener("keydown", e => {
+  const i = celle.indexOf(document.activeElement);
+  if (i < 0) return;
+  const d = {ArrowLeft:[0,-1], ArrowRight:[0,1], ArrowUp:[-1,0], ArrowDown:[1,0]}[e.key];
+  if (d) {
+    e.preventDefault();
+    const [r, c] = riga_col(i), max = lato()-1;
+    celle[indice(Math.min(max, Math.max(0, r+d[0])), Math.min(max, Math.max(0, c+d[1])))].focus();
+  } else if (gioco !== "quattro" && /^[1-9]$/.test(e.key)) {
+    const k = (gioco === "ultimate" ? i - i%9 : 0) + Number(e.key) - 1;
+    celle[k].focus(); celle[k].click();
+  }
+});
+salva();
+nuovaPartita();
+</script>
+<script>
+(() => {
+"use strict";
+// ===== Struttura comune =====
+const G = {}, el = (s) => document.querySelector(s), rnd = a => a[Math.floor(Math.random()*a.length)];
+let id = "tris", gen = 0, punti = {};
+try { punti = JSON.parse(localStorage.getItem("sala-punti")) || {}; } catch (e) {}
+const salva = (k,v) => { try { localStorage.setItem(k,v); } catch (e) {} };
+const dopo = (f,ms) => { const g = gen; setTimeout(() => g === gen && f(), ms); };
+const dici = t => el("#st").textContent = t;
+const due = () => el("#avv")?.value === "due";
+const pk = () => G[id].voci2 && due() ? id + "-due" : id;
+// Schermata di passaggio tra giocatori
+function passa(testo, tasto, poi) {
+  const a = el("#area"); a.className = "";
+  a.innerHTML = `<p class="parola">${testo}</p>` + bottone("pronto", tasto);
+  dici(testo); el("#pronto").onclick = poi;
+}
+function mostraPunti() {
+  const p = punti[pk()] || [0,0,0];
+  el("#sp").innerHTML = (G[id].voci2 && due() ? G[id].voci2 : G[id].voci).map((v,i) => `<div>${v}<b>${p[i]||0}</b></div>`).join("");
+}
+function segna(i, n=1) { const p = punti[pk()] || [0,0,0]; p[i] = (p[i]||0) + n; punti[pk()] = p; salva("sala-punti", JSON.stringify(punti)); mostraPunti(); }
+const scelta = (k, nome, voci) => `<label>${nome}<select id="${k}">${voci.map(v => `<option value="${v[0]}">${v[1]}</option>`).join("")}</select></label>`;
+const bottone = (k, t) => `<button class="btn" id="${k}">${t}</button>`;
+// Griglia n×n riutilizzata da Dama, Scacchi e Battaglia Navale
+function griglia(box, n, cella, click) {
+  const f = [...box.children].indexOf(document.activeElement);
+  box.className = "scac"; box.style.setProperty("--n", n); box.innerHTML = "";
+  for (let i = 0; i < n*n; i++) {
+    const c = cella(i), b = document.createElement("button");
+    b.type = "button"; b.className = "q " + c.cl; b.innerHTML = c.html || "";
+    b.setAttribute("aria-label", `${"ABCDEFGHIJ"[i%n]}${n - Math.floor(i/n)}: ${c.nome}`);
+    b.onclick = () => click(i);
+    b.onkeydown = e => {
+      const d = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-n, ArrowDown:n}[e.key];
+      if (d) { e.preventDefault(); box.children[i+d]?.focus(); }
+    };
+    box.append(b);
+  }
+  if (f >= 0) box.children[f]?.focus();
+}
+const AVV = scelta("avv","Avversario",[["cpu","CPU"],["due","2 giocatori"]]);
+const cpu = () => el("#avv").value === "cpu";
+
+// ===== Impiccato ===== (per ampliare: aggiungi parole o categorie)
+const PAROLE = {
+  Animali:"giraffa elefante delfino scoiattolo pinguino coccodrillo farfalla riccio",
+  Cibo:"lasagna carciofo albicocca focaccia melanzana gnocchi tiramisu zucchina",
+  Geografia:"vulcano penisola arcipelago ghiacciaio pianura scogliera deserto laguna",
+  Oggetti:"ombrello forchetta lampadina zaino orologio cuscino bicicletta telescopio"
+};
+G.impiccato = { nome:"Impiccato", voci:["Vinte","Perse"], voci2:["Giocatore 1","Giocatore 2"], chi:0,
+  regole:["Indovina la parola una lettera alla volta.","Hai 6 errori prima che il disegno sia completo.","Puoi usare anche la tastiera fisica.","In due: uno scrive la parola segreta, l’altro indovina; poi ci si scambia."],
+  consiglio:"Parti dalle vocali, poi prova R, N, T, L e S.",
+  opz: scelta("avv","Modalità",[["cpu","Parola del computer"],["due","2 giocatori"]]) + scelta("cat","Categoria", Object.keys(PAROLE).map(k => [k,k])),
+  nuovo() {
+    if (!due()) return this.parti(rnd(PAROLE[el("#cat").value].split(" ")).toUpperCase());
+    const autore = this.chi, a = el("#area"); this.tasto = () => {};
+    a.innerHTML = `<label class="campo-n"><span>Giocatore ${autore+1}, scrivi la parola segreta</span><input id="segreta" type="password" maxlength="16" autocomplete="off"></label>` + bottone("via","Nascondi e gioca");
+    dici("L’altro giocatore non guardi");
+    el("#via").onclick = () => {
+      const w = el("#segreta").value.trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
+      if (!/^[A-Z]{3,16}$/.test(w)) return dici("Scrivi una sola parola di almeno 3 lettere");
+      this.chi = 1-autore; this.parti(w, autore);
+    };
+  },
+  parti(w, autore) {
+    const usate = new Set();
+    let err = 0, fine = false;
+    const PARTI = ['<circle cx="130" cy="55" r="15"/>','<path d="M130 70v50"/>','<path d="M130 82l-24 20"/>','<path d="M130 82l24 20"/>','<path d="M130 120l-20 34"/>','<path d="M130 120l20 34"/>'];
+    this.tasto = l => {
+      if (fine || usate.has(l) || !/^[A-Z]$/.test(l)) return;
+      usate.add(l); if (!w.includes(l)) err++;
+      disegna();
+    };
+    const disegna = () => {
+      const vinta = [...w].every(l => usate.has(l)); fine = vinta || err === 6;
+      el("#area").innerHTML = `<svg viewBox="0 0 200 190" class="forca" role="img" aria-label="Errori: ${err} su 6"><path d="M20 180h120M50 180V15h80v25"/>${PARTI.slice(0,err).join("")}</svg>
+      <p class="parola">${[...w].map(l => usate.has(l) || fine ? l : "_").join(" ")}</p>
+      <div class="tasti">${[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map(l => `<button aria-label="Lettera ${l}" ${usate.has(l)||fine ? "disabled" : ""}>${l}</button>`).join("")}</div>`;
+      el("#area").querySelectorAll(".tasti button").forEach(b => b.onclick = () => this.tasto(b.textContent));
+      dici(vinta ? "Hai indovinato!" : fine ? `Persa. Era ${w}` : `Errori: ${err} su 6. ${usate.size ? "Lettere provate: " + [...usate].join(" ") : ""}`);
+      if (fine) segna(autore === undefined ? (vinta ? 0 : 1) : (vinta ? 1-autore : autore));
+    };
+    disegna();
+  }
+};
+addEventListener("keydown", e => { if (id === "impiccato" && !e.ctrlKey && !e.metaKey && !/SELECT|INPUT/.test(e.target.tagName)) G.impiccato.tasto(e.key.toUpperCase()); });
+
+// ===== Dama ===== (w = bianco/chiaro, muove verso l'alto)
+const pedina = p => `<svg viewBox="0 0 45 45" class="${p[0]}"><circle cx="22.5" cy="22.5" r="17"/><circle cx="22.5" cy="22.5" r="12"/>${p[1]==="D" ? '<path d="M14 28l-1-12 6 5 3.500-8 3.500 8 6-5-1 12z"/>' : ""}</svg>`;
+function mosseDama(b, t) {
+  const tutte = [], prese = [];
+  const salta = (bb, i, p, da, mang) => {
+    let continua = false;
+    for (const [dr,dc] of dirs(p)) {
+      const r = (i>>3)+dr, c = (i&7)+dc, R = r+dr, C = c+dc;
+      if (R<0||R>7||C<0||C>7) continue;
+      const m = r*8+c, a = R*8+C;
+      if (!bb[m] || bb[m][0] === p[0] || bb[a]) continue;
+      continua = true;
+      const n = bb.slice(); n[a] = p; n[i] = n[m] = "";
+      if (p[1] === "P" && (R === 0 || R === 7)) prese.push({f:da, t:a, x:[...mang,m]});
+      else salta(n, a, p, da, [...mang,m]);
+    }
+    if (!continua && mang.length) prese.push({f:da, t:i, x:mang});
+  };
+  const dirs = p => p[1]==="D" ? [[1,1],[1,-1],[-1,1],[-1,-1]] : p[0]==="w" ? [[-1,1],[-1,-1]] : [[1,1],[1,-1]];
+  b.forEach((p,i) => {
+    if (!p || p[0] !== t) return;
+    salta(b, i, p, i, []);
+    for (const [dr,dc] of dirs(p)) {
+      const r = (i>>3)+dr, c = (i&7)+dc;
+      if (r>=0&&r<8&&c>=0&&c<8&&!b[r*8+c]) tutte.push({f:i, t:r*8+c, x:[]});
+    }
+  });
+  return prese.length ? prese.sort((a,z) => z.x.length-a.x.length) : tutte;
+}
+function muoviDama(b, m) {
+  const n = b.slice(); let p = n[m.f]; n[m.f] = ""; m.x.forEach(i => n[i] = "");
+  if (m.t < 8 && p[0]==="w" || m.t > 55 && p[0]==="b") p = p[0]+"D";
+  n[m.t] = p; return n;
+}
+function cercaDama(b, t, d, a, z) {
+  const m = mosseDama(b,t);
+  if (!m.length) return -1000-d;
+  if (!d) return b.reduce((s,p) => p ? s + (p[0]===t?1:-1)*(p[1]==="D"?17:10) : s, 0);
+  for (const x of m) { a = Math.max(a, -cercaDama(muoviDama(b,x), t==="w"?"b":"w", d-1, -z, -a)); if (a >= z) break; }
+  return a;
+}
+G.dama = { nome:"Dama", voci:["Bianco","Nero","Patte"], opz:AVV,
+  regole:["Le pedine muovono e mangiano in diagonale, solo in avanti.","Mangiare è obbligatorio; le prese multiple si completano scegliendo la casella d’arrivo.","Arrivando in fondo si diventa dama: muove di una casella in ogni diagonale.","Regola semplificata: anche una pedina può mangiare una dama."],
+  consiglio:"Tieni coperta l’ultima fila il più a lungo possibile.",
+  nuovo() {
+    let b = Array.from({length:64}, (_,i) => ((i>>3)+(i&7))%2 === 0 ? "" : i<24 ? "bP" : i>39 ? "wP" : "");
+    let t = "w", sel = -1, quiete = 0, fine = false;
+    const mossa = m => {
+      quiete = m.x.length || b[m.f][1]==="P" ? 0 : quiete+1;
+      b = muoviDama(b,m); t = t==="w"?"b":"w"; sel = -1;
+      const persa = !mosseDama(b,t).length; fine = persa || quiete >= 80;
+      if (fine) segna(persa ? (t==="w"?1:0) : 2);
+      disegna();
+      if (!fine && t==="b" && cpu()) dopo(() => {
+        const v = mosseDama(b,"b").map(m => [m, -cercaDama(muoviDama(b,m),"w",4,-1e4,1e4) + Math.random()]);
+        mossa(v.sort((a,z) => z[1]-a[1])[0][0]);
+      }, 400);
+    };
+    const disegna = () => {
+      G.dama.turno = t==="w" ? 0 : 1;
+      const lecite = fine ? [] : mosseDama(b,t);
+      griglia(el("#area"), 8, i => ({
+        cl: (((i>>3)+(i&7))%2 ? "scura " : "") + (i===sel ? "sel" : lecite.some(m => m.f===sel && m.t===i) ? "meta" : ""),
+        html: b[i] && pedina(b[i]), nome: b[i] ? (b[i][1]==="D"?"dama ":"pedina ") + (b[i][0]==="w"?"bianca":"nera") : "vuota"
+      }), i => {
+        if (fine || t==="b" && cpu()) return;
+        const m = lecite.find(m => m.f===sel && m.t===i);
+        if (m) return mossa(m);
+        sel = lecite.some(m => m.f===i) ? i : -1; disegna();
+      });
+      dici(fine ? (quiete>=80 ? "Patta" : `Vince il ${t==="w"?"Nero":"Bianco"}!`) : `Tocca al ${t==="w"?"Bianco":"Nero"}${lecite[0].x.length ? ": presa obbligatoria" : ""}`);
+    };
+    disegna();
+  }
+};
+
+// ===== Scacchi ===== (maiuscole = bianco, indice 0 = a8)
+const FORME = {
+  p:'<circle cx="22.5" cy="14" r="6"/><path d="M17 21h11l5 17H12z"/>',
+  r:'<path d="M11 9h5v4h4V9h5v4h4V9h5v10l-4 3v12l3 4H12l3-4V22l-4-3z"/>',
+  n:'<path d="M13 38c0-10 8-13 9-17l-9 5-4-5 12-12V5l5 5c8 3 11 13 9 28z"/>',
+  b:'<circle cx="22.5" cy="7" r="3"/><path d="M22.5 10c15 11 8 18 5 22l5 6H12.500l5-6c-3-4-10-11 5-22z"/>',
+  q:'<path d="M12 38l2-9-7-18 10 10 5.500-15L28 21l10-10-7 18 2 9z"/>',
+  k:'<path d="M20 3h5v5h5v5h-5v6h-5v-6h-5V8h5zM12 38l-4-15q7-8 14.500 1Q30 15 37 23l-4 15z"/>'
+};
+const NOMI = {p:"pedone",r:"torre",n:"cavallo",b:"alfiere",q:"donna",k:"re"};
+const col = p => !p ? 0 : p === p.toUpperCase() ? 1 : -1;
+const DIR = { n:[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]], b:[[1,1],[1,-1],[-1,1],[-1,-1]], r:[[1,0],[-1,0],[0,1],[0,-1]] };
+DIR.q = DIR.k = [...DIR.b, ...DIR.r];
+const dentro = (r,c) => r>=0&&r<8&&c>=0&&c<8;
+function attaccata(b, i, da) {
+  const r = i>>3, c = i&7, ha = (R,C,l) => dentro(R,C) && b[R*8+C] && col(b[R*8+C])===da && l.includes(b[R*8+C].toLowerCase());
+  if (ha(r+da,c-1,"p") || ha(r+da,c+1,"p")) return true;
+  if (DIR.n.some(([x,y]) => ha(r+x,c+y,"n")) || DIR.q.some(([x,y]) => ha(r+x,c+y,"k"))) return true;
+  return [["b","bq"],["r","rq"]].some(([k,l]) => DIR[k].some(([x,y]) => {
+    let R = r+x, C = c+y;
+    while (dentro(R,C) && !b[R*8+C]) { R+=x; C+=y; }
+    return ha(R,C,l);
+  }));
+}
+const scacco = (s,t) => attaccata(s.b, s.b.indexOf(t>0?"K":"k"), -t);
+function applica(s, m) {
+  const b = s.b.slice(); let p = b[m.f]; const k = p.toLowerCase(), presa = b[m.t] || m.ep;
+  b[m.f] = "";
+  if (m.ep) b[m.t + 8*s.t] = "";
+  if (k==="p" && (m.t<8 || m.t>55)) p = s.t>0 ? (m.pr||"q").toUpperCase() : (m.pr||"q");
+  b[m.t] = p;
+  if (k==="k" && Math.abs(m.t-m.f)===2) { const da = m.t>m.f ? m.f+3 : m.f-4; b[(m.f+m.t)/2] = b[da]; b[da] = ""; }
+  let cr = s.cr;
+  for (const [q,l] of [[60,"KQ"],[4,"kq"],[63,"K"],[56,"Q"],[7,"k"],[0,"q"]])
+    if (m.f===q || m.t===q) cr = [...cr].filter(x => !l.includes(x)).join("");
+  return {b, t:-s.t, cr, ep: k==="p" && Math.abs(m.t-m.f)===16 ? (m.f+m.t)/2 : -1, n: k==="p"||presa ? 0 : s.n+1};
+}
+function legali(s) {
+  const out = [], t = s.t;
+  s.b.forEach((p,i) => {
+    if (col(p) !== t) return;
+    const r = i>>3, c = i&7, k = p.toLowerCase(), add = (to,ex) => out.push({f:i, t:to, ...ex});
+    if (k==="p") {
+      const R = r-t;
+      if (!s.b[R*8+c]) { add(R*8+c); if (r===(t>0?6:1) && !s.b[(R-t)*8+c]) add((R-t)*8+c); }
+      for (const C of [c-1,c+1]) if (dentro(R,C)) {
+        const a = R*8+C;
+        if (col(s.b[a]) === -t) add(a); else if (a === s.ep) add(a,{ep:true});
+      }
+      return;
+    }
+    for (const [x,y] of DIR[k]) {
+      let R = r+x, C = c+y;
+      while (dentro(R,C) && col(s.b[R*8+C]) !== t) {
+        add(R*8+C);
+        if (s.b[R*8+C] || k==="n" || k==="k") break;
+        R+=x; C+=y;
+      }
+    }
+    // Arrocco: diritto, caselle libere, re non sotto scacco né di passaggio
+    if (k==="k" && i===(t>0?60:4) && !attaccata(s.b,i,-t)) {
+      const torre = t>0?"R":"r";
+      if (s.cr.includes(t>0?"K":"k") && s.b[i+3]===torre && !s.b[i+1] && !s.b[i+2] && !attaccata(s.b,i+1,-t)) add(i+2);
+      if (s.cr.includes(t>0?"Q":"q") && s.b[i-4]===torre && !s.b[i-1] && !s.b[i-2] && !s.b[i-3] && !attaccata(s.b,i-1,-t)) add(i-2);
+    }
+  });
+  return out.filter(m => !scacco(applica(s,m), t));
+}
+const VAL = {p:100,n:320,b:330,r:500,q:900,k:0};
+function cerca(s, d, a, z) {
+  if (!d) return s.b.reduce((v,p,i) => {
+    if (!p) return v;
+    const k = p.toLowerCase(), centro = k==="k" ? 0 : 14 - 2*(Math.abs((i>>3)-3.5) + Math.abs((i&7)-3.5));
+    return v + col(p)*s.t*(VAL[k]+centro);
+  }, 0);
+  const m = legali(s).sort((x,y) => (s.b[y.t]?1:0)-(s.b[x.t]?1:0));
+  if (!m.length) return scacco(s,s.t) ? -1e5-d : 0;
+  for (const x of m) { a = Math.max(a, -cerca(applica(s,x), d-1, -z, -a)); if (a>=z) break; }
+  return a;
+}
+G.scacchi = { nome:"Scacchi", voci:["Bianco","Nero","Patte"],
+  opz: AVV + scelta("liv","Livello CPU",[["1","Base"],["2","Medio"]]) + scelta("pr","Promuovi a",[["q","Donna"],["r","Torre"],["b","Alfiere"],["n","Cavallo"]]),
+  regole:["Vince chi dà scacco matto.","Arrocco: tocca il re e poi la casella a due passi verso la torre.","En passant e promozione sono inclusi; scegli prima il pezzo nel menu.","Patta per stallo, 50 mosse, triplice ripetizione o materiale insufficiente."],
+  consiglio:"Occupa il centro, sviluppa cavalli e alfieri e arrocca presto.",
+  nuovo() {
+    let s = {b:[..."rnbqkbnr", ...Array(8).fill("p"), ...Array(32).fill(""), ...Array(8).fill("P"), ..."RNBQKBNR"], t:1, cr:"KQkq", ep:-1, n:0};
+    let sel = -1, fine = "", visti = {};
+    const chiave = () => s.b.join(",")+s.t+s.cr+s.ep;
+    visti[chiave()] = 1;
+    const mossa = m => {
+      s = applica(s,m); sel = -1;
+      const k = chiave(); visti[k] = (visti[k]||0)+1;
+      const resto = s.b.filter(p => p && p.toLowerCase()!=="k");
+      if (!legali(s).length) fine = scacco(s,s.t) ? `Scacco matto! Vince il ${s.t>0?"Nero":"Bianco"}` : "Patta per stallo";
+      else if (s.n>=100 || visti[k]>=3 || !resto.length || resto.length===1 && /[nb]/i.test(resto[0])) fine = "Patta";
+      if (fine) segna(fine[0]==="S" ? (s.t>0?1:0) : 2);
+      disegna();
+      if (!fine && s.t<0 && cpu()) dopo(() => {
+        const d = +el("#liv").value;
+        const v = legali(s).map(m => [m, -cerca(applica(s,m), d, -1e6, 1e6) + Math.random()*5]);
+        mossa(v.sort((a,z) => z[1]-a[1])[0][0]);
+      }, 300);
+    };
+    const disegna = () => {
+      G.scacchi.turno = s.t>0 ? 0 : 1;
+      const l = fine ? [] : legali(s);
+      griglia(el("#area"), 8, i => { const p = s.b[i]; return {
+        cl: (((i>>3)+(i&7))%2 ? "scura " : "") + (i===sel ? "sel" : l.some(m => m.f===sel && m.t===i) ? "meta" : ""),
+        html: p && `<svg viewBox="0 0 45 45" class="${col(p)>0?"w":"b"}">${FORME[p.toLowerCase()]}</svg>`,
+        nome: p ? NOMI[p.toLowerCase()] + (col(p)>0?" bianco":" nero") : "vuota"
+      }; }, i => {
+        if (fine || s.t<0 && cpu()) return;
+        const m = l.find(m => m.f===sel && m.t===i);
+        if (m) return mossa({...m, pr: el("#pr").value});
+        sel = col(s.b[i])===s.t ? i : -1; disegna();
+      });
+      dici(fine || `Tocca al ${s.t>0?"Bianco":"Nero"}${scacco(s,s.t) ? ": scacco!" : ""}`);
+    };
+    disegna();
+  }
+};
+
+// ===== Nomi, Cose e Città (1 o 2 giocatori) =====
+G.nomi = { nome:"Nomi Cose Città", voci:["Totale","Migliore","Turni"], voci2:["Giocatore 1","Giocatore 2","Turni"],
+  regole:["Scrivi una parola per categoria con la lettera estratta.","In due: giocate a turno con la stessa lettera, senza sbirciare. Parole uguali valgono 5.","Punti: 10 parola valida e unica, 5 doppia, 0 non valida. Potete correggerli alla fine."],
+  consiglio:"Riempi prima le categorie facili, poi torna su quelle vuote.",
+  opz: scelta("avv","Modalità",[["cpu","Da solo"],["due","2 giocatori"]]) + scelta("tempo","Tempo",[["60","60 secondi"],["90","90 secondi"],["120","120 secondi"]]) + '<label>Categorie extra (separate da virgola)<input id="extra" value="Animali, Frutta"></label>',
+  nuovo() {
+    const L = rnd([..."ABCDEFGILMNOPRSTV"]), cat = ["Nomi","Cose","Città", ...el("#extra").value.split(",").map(x => x.trim()).filter(Boolean)];
+    const a = el("#area"), n = due() ? 2 : 1, risposte = [];
+    const norm = x => x.trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
+    const turno = p => passa(n>1 ? `Tocca al Giocatore ${p+1}. Gli altri non guardino.` : "Pronto?", "Avvia il timer", () => {
+      let sec = +el("#tempo").value, finito = false;
+      a.innerHTML = `<p class="parola">${L}</p><p id="crono" role="timer"></p>${cat.map((c,i) => `<label class="campo-n"><span></span><input id="c${i}" autocomplete="off"></label>`).join("")}${bottone("stop","Stop")}`;
+      a.querySelectorAll(".campo-n span").forEach((s,i) => s.textContent = cat[i]);
+      el("#c0").focus(); dici(`Via! Lettera ${L}`);
+      const chiudi = () => {
+        if (finito) return; finito = true;
+        risposte[p] = cat.map((c,i) => el("#c"+i).value);
+        p+1 < n ? turno(p+1) : verifica();
+      };
+      el("#stop").onclick = chiudi;
+      const tic = () => { if (finito) return; el("#crono").textContent = `${sec} s`; if (sec-- <= 0) return chiudi(); dopo(tic,1000); };
+      tic();
+    });
+    const verifica = () => {
+      const righe = [];
+      cat.forEach((c,i) => risposte.forEach((r,p) => {
+        const w = norm(r[i]), pti = !w.startsWith(L) ? 0 : n>1 && w === norm(risposte[1-p][i]) ? 5 : 10;
+        righe.push({c, p, w:r[i], pti});
+      }));
+      a.innerHTML = righe.map(r => `<label class="campo-n"><span></span><select data-p="${r.p}">${[0,5,10].map(v => `<option ${v===r.pti?"selected":""}>${v}</option>`).join("")}</select></label>`).join("") + bottone("ok","Conferma punteggio");
+      a.querySelectorAll(".campo-n span").forEach((s,i) => { const r = righe[i]; s.textContent = `${r.c}${n>1 ? `, Giocatore ${r.p+1}` : ""}: ${r.w || "(vuoto)"}`; });
+      dici("Controllate le parole e i punti");
+      el("#ok").onclick = () => {
+        const tot = [0,0];
+        a.querySelectorAll("select").forEach(x => tot[+x.dataset.p] += +x.value);
+        segna(0,tot[0]);
+        segna(1, n>1 ? tot[1] : Math.max(0, tot[0] - punti[pk()][1]));
+        segna(2); el("#ok").disabled = true;
+        dici(n>1 ? `Giocatore 1: ${tot[0]} punti. Giocatore 2: ${tot[1]} punti.` : `Turno da ${tot[0]} punti`);
+      };
+    };
+    turno(0);
+  }
+};
+
+// ===== Battaglia Navale (contro CPU o in 2) =====
+const NAVI = [5,4,3,3,2];
+function metti(f, len, i, oriz) {
+  const celle = [...Array(len).keys()].map(k => i + k*(oriz?1:10));
+  if (oriz && i%10+len > 10 || celle.some(c => c>99 || f.some(n => n.includes(c)))) return false;
+  f.push(celle); return true;
+}
+function casuale() { const f = []; while (f.length < 5) metti(f, NAVI[f.length], rnd([...Array(100).keys()]), Math.random()<.5); return f; }
+G.navale = { nome:"Battaglia Navale", voci:["Tu","CPU"], voci2:["Giocatore 1","Giocatore 2"],
+  regole:["Ogni flotta ha 5 navi (5, 4, 3, 3, 2 caselle), piazzate a mano o a caso.","Si spara un colpo a turno. Vince chi affonda tutte le navi.","In due: passatevi il dispositivo quando richiesto, senza sbirciare.","Fiamma = colpito, X = affondata, punto = acqua."],
+  consiglio:"Cerca a scacchiera; dopo un colpo prova le caselle vicine.",
+  opz: scelta("avv","Avversario",[["cpu","CPU"],["due","2 giocatori"]]) + bottone("rot","Orientamento: orizzontale") + bottone("caso","Flotta casuale"),
+  nuovo() {
+    const due2 = due(), a = el("#area"), flotte = [[], due2 ? [] : casuale()], colpi = [new Set(), new Set()];
+    let oriz = true, p = 0, posa = true, attesa = false, fine = false;
+    const affondata = (n,s) => n.every(c => s.has(c)), tutte = (f,s) => f.every(n => affondata(n,s));
+    const chi = () => due2 ? `Giocatore ${p+1}` : "Tu";
+    const vista = (box, f, c, mostra, click) => griglia(box, 10, i => {
+      const n = f.find(n => n.includes(i));
+      const st = c.has(i) ? (n ? (affondata(n,c) ? "affondata" : "colpito") : "acqua") : mostra && n ? "nave" : "mare";
+      return {cl:"mare "+st, nome:st, html:{colpito:"🔥", affondata:"✖", acqua:"•"}[st] || ""};
+    }, click);
+    const esito = (f,s,i) => { const n = f.find(n => n.includes(i)); return !n ? "acqua" : affondata(n,s) ? "colpito e affondato" : "colpito"; };
+    const disegna = () => {
+      a.className = "";
+      a.innerHTML = `${posa ? "" : '<h3>Radar</h3><div id="radar"></div>'}<h3>Flotta${due2 ? " del " + chi() : ""}</h3><div id="flotta"></div><div id="avanti"></div>`;
+      if (!posa) vista(el("#radar"), flotte[1-p], colpi[p], fine, spara);
+      vista(el("#flotta"), flotte[p], colpi[1-p], true, i => { if (posa && flotte[p].length<5 && metti(flotte[p], NAVI[flotte[p].length], i, oriz)) piazzata(); });
+    };
+    // Dopo ogni nave: aggiorna e, a flotta completa, passa oltre
+    const piazzata = () => {
+      const completa = flotte[p].length === 5;
+      if (completa && !due2) posa = false;
+      disegna();
+      dici(!completa ? `${chi()}: posiziona la nave da ${NAVI[flotte[p].length]} caselle` : due2 ? "Flotta pronta" : "Flotta pronta: spara sul radar");
+      if (completa && due2) pulsante("Conferma flotta", () => {
+        if (p === 0) { p = 1; consegna(piazzata); }
+        else { p = 0; posa = false; consegna(() => { disegna(); dici("Giocatore 1: spara sul radar"); }); }
+      });
+    };
+    const pulsante = (t, f) => { el("#avanti").innerHTML = bottone("vai",t); el("#vai").onclick = f; };
+    const consegna = poi => { attesa = true; passa(`Passate il dispositivo al Giocatore ${p+1}`, "Sono il Giocatore " + (p+1), () => { attesa = false; poi(); }); };
+    const spara = i => {
+      if (fine || attesa || colpi[p].has(i)) return;
+      colpi[p].add(i); attesa = true;
+      const r = esito(flotte[1-p], colpi[p], i);
+      if (tutte(flotte[1-p], colpi[p])) { fine = true; segna(p); }
+      disegna();
+      if (fine) return dici(due2 ? `Vince il Giocatore ${p+1}!` : "Hai vinto!");
+      if (due2) { dici(`${chi()}: ${r}`); return pulsante("Fine turno", () => { p = 1-p; consegna(() => { disegna(); dici(`${chi()}: spara sul radar`); }); }); }
+      dici(`Il tuo colpo: ${r}. Tocca alla CPU…`);
+      dopo(() => {
+        const libere = [...Array(100).keys()].filter(c => !colpi[1].has(c));
+        const feriti = flotte[0].filter(n => !affondata(n,colpi[1])).flat().filter(c => colpi[1].has(c));
+        const vicine = libere.filter(c => feriti.some(h => Math.abs(h-c)===10 || Math.abs(h-c)===1 && (h/10|0)===(c/10|0)));
+        const c = rnd(vicine.length ? vicine : libere); colpi[1].add(c);
+        if (tutte(flotte[0],colpi[1])) { fine = true; segna(1); }
+        attesa = false; disegna(); dici(`Tu: ${r}. CPU: ${esito(flotte[0],colpi[1],c)}.${fine ? " Ha vinto la CPU." : ""}`);
+      }, 600);
+    };
+    el("#rot").onclick = e => { oriz = !oriz; e.target.textContent = "Orientamento: " + (oriz?"orizzontale":"verticale"); };
+    el("#caso").onclick = () => { if (!attesa && !colpi[0].size && (posa || !due2)) { flotte[p] = casuale(); piazzata(); } };
+    piazzata();
+  }
+};
+
+// ===== Giochi di carte: 4 posti, i primi sono persone, gli altri CPU =====
+let POSTI = [0,1,2,3];
+const tavoloDa = min => scelta("tot","Giocatori al tavolo",[4,2,3,5,6,1].filter(n => n >= min).map(n => [n,n])) + scelta("um","Di cui persone (il resto CPU)",[1,2,3,4,5,6].map(n => [n,n]));
+const umani = () => Math.min(+el("#um").value, POSTI.length);
+const nomeP = i => i < umani() ? `Giocatore ${i+1}` : `CPU ${i+1}`;
+const mescola = a => { for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+const SEMI = "♥♦♣♠", VALORI = {11:"J",12:"Q",13:"K",14:"A"};
+const mazzo = (min, n=1) => mescola(Array.from({length:n}, () => [...SEMI].flatMap(s => Array.from({length:15-min}, (_,i) => ({v:i+min, s})))).flat());
+const carta = c => c ? `<span class="c ${"♥♦".includes(c.s) ? "rossa" : ""}">${VALORI[c.v]||c.v}<br>${c.s}</span>` : '<span class="c dorso" aria-label="carta coperta"></span>';
+function tavolo(html, bottoni=[]) {
+  const a = el("#area"); a.className = ""; a.innerHTML = html + '<div class="mosse"></div>';
+  const box = a.querySelector(".mosse");
+  bottoni.forEach(([t,f]) => { const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = t; b.onclick = f; box.append(b); });
+}
+function inizia(g) {
+  POSTI = [...Array(+el("#tot").value || 4).keys()];
+  const u = el("#um"), v = Math.min(+u.value, POSTI.length);
+  u.innerHTML = POSTI.map(i => `<option value="${i+1}">${i+1} (CPU: ${POSTI.length-i-1})</option>`).join(""); u.value = v;
+  g.voci = POSTI.map(nomeP); mostraPunti(); }
+// Con più persone, chiede di passare il dispositivo prima di mostrare la mano
+let visto = -1;
+function privato(i, poi) {
+  if (umani() < 2 || visto === i) return poi();
+  passa(`Passate il dispositivo al ${nomeP(i)}`, "Mostra le mie carte", () => { visto = i; poi(); });
+}
+
+// ===== Ultima carta (regole di UNO) =====
+const TINTE = ["rosso","giallo","verde","blu"];
+G.ultima = { nome:"Ultima carta", voci:[], opz:tavoloDa(2),
+  regole:["Regole di UNO: 7 carte a testa; si gioca una carta dello stesso colore o simbolo, oppure un jolly.","Se non giochi, peschi una carta e puoi giocare solo quella.","⊘ salta il turno, ⇄ inverte il giro, +2 fa pescare due carte. Jolly +4 solo se non hai il colore in gioco. Le penalità non si sommano.","Con due carte premi “Uno!” prima di giocare, altrimenti ne peschi 2.","Chi finisce incassa i punti delle carte altrui (numeri: il valore, azioni: 20, jolly: 50). Si vince a 500."],
+  consiglio:"Conserva i jolly per quando resti senza il colore in gioco.",
+  nuovo() {
+    inizia(this); visto = -1;
+    let D = mescola([...TINTE.flatMap(k => ["0",..."123456789".repeat(2),"⊘","⊘","⇄","⇄","+2","+2"].map(v => ({k,v}))), ...["★","★","★","★","+4","+4","+4","+4"].map(v => ({k:"nero",v}))]);
+    const scarti = [], M = POSTI.map(() => []);
+    let t = 0, dir = 1, colore = "", uno = false, ultima = "";
+    const pesca = (p,n) => { while (n--) { if (!D.length) D = mescola(scarti.splice(0, scarti.length-1)); if (D.length) M[p].push(D.pop()); } };
+    const dopoDi = () => (t+dir+POSTI.length)%POSTI.length;
+    const valida = c => c.v === "+4" ? !M[t].some(x => x.k === colore) : c.k === "nero" || !colore || c.k === colore || c.v === scarti.at(-1).v;
+    const faccia = c => `<span class="c u ${c.k}">${c.v}</span>`;
+    const effetto = v => {
+      if (v === "⇄") { dir = -dir; if (POSTI.length === 2) t = dopoDi(); }
+      if (v === "+2" || v === "+4") { t = dopoDi(); pesca(t, +v); }
+      else if (v === "⊘") t = dopoDi();
+    };
+    POSTI.forEach(p => pesca(p,7));
+    let prima = D.pop(); while (prima.v === "+4") { D.unshift(prima); prima = D.pop(); }
+    scarti.push(prima); colore = prima.k === "nero" ? "" : prima.k;
+    if (prima.v === "⇄") { dir = -1; t = POSTI.length === 2 ? 1 : POSTI.length-1; }
+    if (prima.v === "⊘") t = 1;
+    if (prima.v === "+2") { pesca(0,2); t = 1; }
+    const gioca = (i, k) => {
+      const c = M[t].splice(i,1)[0]; scarti.push(c); colore = k || c.k;
+      ultima = `${nomeP(t)} gioca ${c.v} ${colore}.`;
+      if (M[t].length === 1 && !uno && t < umani()) { pesca(t,2); ultima += " Non ha detto Uno: pesca 2."; }
+      const chi = t; effetto(c.v);
+      if (!M[chi].length) {
+        const pt = M.flat().reduce((s,x) => s + (x.k === "nero" ? 50 : isNaN(+x.v) || x.v === "+2" ? 20 : +x.v), 0);
+        segna(chi, pt); const tot = punti[pk()][chi];
+        tavolo(`<p class="parola">${nomeP(chi)} vince la mano: ${pt} punti</p>`, [["Prossima mano", avvia]]);
+        return dici(tot >= 500 ? `${nomeP(chi)} vince la partita!` : ultima);
+      }
+      t = dopoDi(); turno();
+    };
+    const passo = () => { t = dopoDi(); turno(); };
+    const turno = () => {
+      uno = false; visto = umani() > 1 ? -1 : 0;
+      if (t >= umani()) {
+        dici(`${ultima} Tocca a ${nomeP(t)}`);
+        tavolo(info());
+        return dopo(() => {
+          let i = M[t].findIndex(valida);
+          if (i < 0) { pesca(t,1); i = valida(M[t].at(-1)) ? M[t].length-1 : -1; }
+          if (i < 0) { ultima = `${nomeP(t)} pesca.`; return passo(); }
+          const n = k => M[t].filter(x => x.k === k).length;
+          gioca(i, M[t][i].k === "nero" ? [...TINTE].sort((a,b) => n(b)-n(a))[0] : "");
+        }, 900);
+      }
+      privato(t, () => mano(false));
+    };
+    const info = () => `<p>${M.map((m,i) => `${nomeP(i)}: ${m.length}`).join(" | ")}</p><p>In tavola ${faccia(scarti.at(-1))} colore: <strong>${colore || "a scelta"}</strong></p>`;
+    const mano = pescato => {
+      const azioni = [["Uno!", () => { uno = true; dici("Uno! Ora gioca la carta"); }]];
+      if (pescato) azioni.push(["Passa", passo]);
+      else azioni.push(["Pesca", () => { pesca(t,1); mano(true); }]);
+      tavolo(info() + `<div class="mano">${M[t].map((c,i) => `<button data-i="${i}" aria-label="${c.v} ${c.k}" ${valida(c) && (!pescato || i === M[t].length-1) ? "" : "disabled"}>${faccia(c)}</button>`).join("")}</div>`, azioni);
+      el("#area").querySelectorAll(".mano button").forEach(b => b.onclick = () => {
+        const i = +b.dataset.i;
+        if (M[t][i].k !== "nero") return gioca(i);
+        tavolo('<p class="parola">Scegli il colore</p>', TINTE.map(k => [k, () => gioca(i,k)]));
+      });
+      dici(`${ultima} Tocca a ${nomeP(t)}`);
+    };
+    turno();
+  }
+};
+
+// ===== Blackjack =====
+const valore = h => { let s = 0, assi = 0; for (const c of h) { s += c.v === 14 ? 11 : Math.min(c.v,10); if (c.v === 14) assi++; } while (s > 21 && assi--) s -= 10; return s; };
+const natura = h => h.length === 2 && valore(h) === 21;
+G.blackjack = { nome:"Blackjack", voci:[], opz:tavoloDa(1),
+  regole:["Avvicinati a 21 senza superarlo; il banco tira fino a 16 e sta su ogni 17.","Blackjack paga 3 a 2. Sei mazzi.","Puoi raddoppiare sulle prime due carte, dividere una coppia (una volta) o arrenderti recuperando metà.","Con l’asso del banco puoi assicurarti (paga 2 a 1)."],
+  consiglio:"Stai da 17 in su; con 12–16 stai se il banco mostra da 2 a 6.",
+  nuovo() {
+    inizia(this);
+    const D = mazzo(2,6), banco = [], mani = [], assic = [];
+    const puntate = [];
+    const vista = (coperta, azioni) => tavolo(`<p>Banco ${coperta ? carta(banco[0]) + carta() : banco.map(carta).join("") + " " + valore(banco)}</p>` + mani.map(m => `<p class="${m.attiva ? "attiva-m" : ""}">${nomeP(m.p)} (${m.punta}) ${m.h.map(carta).join("")} ${valore(m.h)} ${m.esito}</p>`).join(""), azioni);
+    const punta = p => {
+      if (p === POSTI.length) return distribuisci();
+      if (p >= umani()) { puntate[p] = 10; return punta(p+1); }
+      tavolo(`<p class="parola">${nomeP(p)}, quanto punti?</p>`, [10,25,50,100].map(v => [v, () => { puntate[p] = v; punta(p+1); }]));
+      dici("Fate le puntate");
+    };
+    const distribuisci = () => {
+      POSTI.forEach(p => mani.push({p, h:[D.pop(),D.pop()], punta:puntate[p], esito:""}));
+      banco.push(D.pop(), D.pop());
+      banco[0].v === 14 ? assicura(0) : controlla();
+    };
+    const assicura = p => {
+      if (p >= umani()) return controlla();
+      vista(true, [["Assicurazione", () => { assic[p] = puntate[p]/2; assicura(p+1); }], ["No", () => assicura(p+1)]]);
+      dici(`${nomeP(p)}: vuoi l’assicurazione?`);
+    };
+    const controlla = () => {
+      const bj = natura(banco);
+      assic.forEach((v,p) => v && segna(p, bj ? v*2 : -v));
+      bj ? chiudi() : gioca(0);
+    };
+    const gioca = i => {
+      const m = mani[i];
+      if (!m) return chiudi();
+      mani.forEach(x => x.attiva = x === m);
+      if (m.h.length < 2) m.h.push(D.pop());
+      const avanti = () => gioca(i+1), tira = () => { m.h.push(D.pop()); gioca(i); };
+      if (valore(m.h) >= 21 || m.assi) return avanti();
+      if (m.p >= umani()) {
+        vista(true); dici(`Gioca ${nomeP(m.p)}`);
+        const v = valore(m.h), su = valore([banco[0]]);
+        return dopo(v >= 17 || v >= 12 && su <= 6 ? avanti : tira, 700);
+      }
+      const az = [["Carta", tira], ["Stai", avanti]], unica = mani.filter(x => x.p === m.p).length === 1;
+      if (m.h.length === 2) {
+        az.push(["Raddoppia", () => { m.punta *= 2; m.h.push(D.pop()); avanti(); }]);
+        if (unica && m.h[0].v === m.h[1].v) az.push(["Dividi", () => {
+          const assi = m.h[0].v === 14;
+          mani.splice(i+1, 0, {p:m.p, h:[m.h.pop()], punta:m.punta, esito:"", assi, diviso:true});
+          Object.assign(m, {assi, diviso:true}); gioca(i);
+        }]);
+        if (unica && !m.diviso) az.push(["Resa", () => { m.resa = true; avanti(); }]);
+      }
+      vista(true, az); dici(`${nomeP(m.p)}: hai ${valore(m.h)}`);
+    };
+    const chiudi = () => {
+      mani.forEach(m => m.attiva = false);
+      while (valore(banco) < 17) banco.push(D.pop());
+      const b = valore(banco);
+      mani.forEach(m => {
+        const v = valore(m.h), bj = natura(m.h) && !m.diviso;
+        const d = m.resa ? -m.punta/2 : v > 21 ? -m.punta : natura(banco) ? (bj ? 0 : -m.punta) : bj ? m.punta*1.5 : b > 21 || v > b ? m.punta : v < b ? -m.punta : 0;
+        m.esito = d > 0 ? `vince ${d}` : d < 0 ? `perde ${-d}` : "pari";
+        segna(m.p, d);
+      });
+      vista(false, [["Nuova mano", avvia]]); dici("Mano conclusa. Il segnapunti mostra il saldo.");
+    };
+    punta(0);
+  }
+};
+
+// ===== Poker all'italiana (5 carte, mazzo da 32: dal 7 all'asso) =====
+const PUNTI_NOMI = ["carta alta","coppia","doppia coppia","tris","scala","full","colore","poker","scala colore"];
+let bassa = 7;
+function valuta5(h) {
+  const n = {}; h.forEach(c => n[c.v] = (n[c.v]||0)+1);
+  const g = Object.keys(n).map(Number).sort((a,b) => n[b]-n[a] || b-a), v = [...g].sort((a,b) => a-b);
+  const colore = h.every(c => c.s === h[0].s), minima = String(v) === String([bassa,bassa+1,bassa+2,bassa+3,14]);
+  const scala = g.length === 5 && (v[4]-v[0] === 4 || minima);
+  const cat = scala && colore ? 8 : n[g[0]] === 4 ? 7 : colore ? 6 : n[g[0]] === 3 && g.length === 2 ? 5 : scala ? 4 : n[g[0]] === 3 ? 3 : g.length === 3 ? 2 : g.length === 4 ? 1 : 0;
+  const ordine = minima ? [bassa+3,bassa+2,bassa+1,bassa,0] : [...g,0,0,0,0].slice(0,5);
+  const alta = h.filter(c => c.v === ordine[0]).map(c => 3-SEMI.indexOf(c.s));
+  return {cat, forza: ordine.reduce((s,x) => s*15+x, cat)*4 + Math.max(...alta,0), apre: cat > 1 || cat === 1 && g[0] >= 11};
+}
+let monte = 0;
+G.poker = { nome:"Poker italiano", voci:[], opz:tavoloDa(2),
+  regole:["La carta più bassa è 11 meno i giocatori (in 4 si parte dal 7). 5 carte e invito di 5 a testa.","Per aprire serve almeno una coppia di J. Se nessuno apre, il piatto resta per la mano dopo.","Dopo il primo giro di puntate si cambiano fino a 4 carte, poi si punta di nuovo.","Ordine: coppia, doppia coppia, tris, scala, full, colore, poker, scala colore. Il colore batte il full.","A parità contano le carte, poi i semi: cuori, quadri, fiori, picche.","Puntate fisse di 10, massimo 3 per giro; il saldo può andare sotto zero."],
+  consiglio:"Senza almeno una coppia, di solito conviene lasciare.",
+  nuovo() {
+    inizia(this); visto = -1;
+    bassa = 11 - POSTI.length;
+    const scarti = [], D = mazzo(bassa), M = POSTI.map(() => D.splice(0,5)), dentroG = POSTI.map(() => true);
+    let piatto = monte, fase = 0, inizio = Math.floor(Math.random()*POSTI.length), diario = "";
+    monte = 0;
+    const paga = (p,q) => { segna(p,-q); piatto += q; };
+    POSTI.forEach(p => paga(p,5));
+    const vivi = () => POSTI.filter(p => dentroG[p]);
+    const vista = (p, azioni, extra="") => tavolo(`<p>Piatto: <strong>${piatto}</strong></p><p>${diario}</p>` + (p < umani() ? `<p>${nomeP(p)}: ${PUNTI_NOMI[valuta5(M[p]).cat]}</p><div class="mano">${M[p].map((c,i) => `<button data-i="${i}" aria-label="${VALORI[c.v]||c.v} di ${c.s}" aria-pressed="false">${carta(c)}</button>`).join("")}</div>` : "") + extra, azioni);
+    const fine = () => {
+      const v = vivi(), top = Math.max(...v.map(p => valuta5(M[p]).forza)), w = v.find(p => valuta5(M[p]).forza === top);
+      segna(w, piatto);
+      tavolo(v.map(p => `<p>${nomeP(p)} ${v.length > 1 ? M[p].map(carta).join("") + " " + PUNTI_NOMI[valuta5(M[p]).cat] : ""}</p>`).join(""), [["Nuova mano", avvia]]);
+      dici(`${nomeP(w)} vince il piatto di ${piatto}`);
+    };
+    // Un giro di puntate
+    const giro = () => {
+      let t = inizio, posta = 0, rilanci = 0, mancano = vivi().length;
+      const messo = POSTI.map(() => 0);
+      const prossimo = () => {
+        if (vivi().length === 1) return fine();
+        if (!mancano) {
+          if (fase === 1) return fine();
+          if (!posta) { monte = piatto; tavolo('<p class="parola">Nessuno ha aperto</p>', [["Nuova mano", avvia]]); return dici("Il piatto resta per la prossima mano"); }
+          return cambio(0);
+        }
+        const p = t; t = (t+1)%POSTI.length;
+        if (!dentroG[p]) return prossimo();
+        const dovuto = posta - messo[p], val = valuta5(M[p]);
+        const puoi = rilanci < 3 && (fase || posta || val.apre);
+        const fai = m => {
+          mancano--; visto = -1;
+          if (m === "lascia") dentroG[p] = false;
+          else {
+            const q = dovuto + (m === "punta" ? 10 : 0);
+            if (q) { paga(p,q); messo[p] += q; }
+            if (m === "punta") { posta += 10; rilanci++; mancano = vivi().length-1; }
+          }
+          diario = `${nomeP(p)}: ${m === "punta" ? (dovuto ? "rilancia" : fase ? "punta" : "apre") : m === "segue" ? (dovuto ? "vede" : "passa") : "lascia"}`;
+          prossimo();
+        };
+        if (p >= umani()) {
+          dici(diario || `Tocca a ${nomeP(p)}`); vista(p);
+          return dopo(() => fai(puoi && val.cat >= (posta ? 2 : 1) && Math.random() < .7 ? "punta" : dovuto && !val.cat && Math.random() < .75 ? "lascia" : "segue"), 800);
+        }
+        privato(p, () => {
+          const az = [[dovuto ? `Vedi ${dovuto}` : "Passa", () => fai("segue")], ["Lascia", () => fai("lascia")]];
+          if (puoi) az.push([posta ? "Rilancia 10" : fase ? "Punta 10" : "Apri 10", () => fai("punta")]);
+          vista(p, az); dici(`Tocca a ${nomeP(p)}. ${diario}`);
+        });
+      };
+      prossimo();
+    };
+    const cambio = p => {
+      if (p === POSTI.length) { fase = 1; return giro(); }
+      if (!dentroG[p]) return cambio(p+1);
+      const sostituisci = idx => { const via = [];
+        idx.forEach(i => { if (!D.length) D.push(...mescola(scarti.splice(0))); via.push(M[p][i]); M[p][i] = D.pop(); });
+        scarti.push(...via); diario = `${nomeP(p)} cambia ${idx.length}`; };
+      if (p >= umani()) {
+        const c = valuta5(M[p]).cat;
+        sostituisci(c >= 4 ? [] : M[p].map((x,i) => M[p].filter(y => y.v === x.v).length > 1 ? -1 : i).filter(i => i >= 0).slice(0,3));
+        return cambio(p+1);
+      }
+      visto = -1;
+      privato(p, () => {
+        vista(p, [["Cambia le scelte", () => {
+          sostituisci([...el("#area").querySelectorAll('[aria-pressed="true"]')].map(b => +b.dataset.i));
+          visto = p; vista(p, [["Avanti", () => cambio(p+1)]]);
+        }]]);
+        el("#area").querySelectorAll(".mano button").forEach(b => b.onclick = () => {
+          const su = b.getAttribute("aria-pressed") === "true";
+          if (su || el("#area").querySelectorAll('[aria-pressed="true"]').length < 4) b.setAttribute("aria-pressed", !su);
+        });
+        dici(`${nomeP(p)}: scegli fino a 4 carte da cambiare`);
+      });
+    };
+    giro();
+  }
+};
+
+// ===== ONLINE (2 telefoni) con PeerJS / WebRTC =====
+// Protocollo JSON: stato, mossa, nuova, azzera, richiedi, ping, pieno.
+// Per aggiungere un gioco alla suite: deve avere caselle cliccabili, un turno (0/1)
+// e nessuna informazione segreta. Aggiungilo a ADATTATORI.
+const ADATTATORI = {
+  tris: {
+    avvia: v => { $("gioco").value = v; $("modo").value = "due"; nuovaPartita(); },
+    turno: () => S.turno === "X" ? 0 : 1,
+    indice: c => celle.indexOf(c),
+    premi: x => celle[x % 100]?.click()
+  },
+  dama: { avvia: () => { el("#avv").value = "due"; avvia(); }, turno: () => G.dama.turno,
+    indice: c => [...c.parentNode.children].indexOf(c), premi: x => el("#area").children[x % 100]?.click() },
+  scacchi: { avvia: () => { el("#avv").value = "due"; avvia(); }, turno: () => G.scacchi.turno,
+    indice: c => [...c.parentNode.children].indexOf(c),
+    premi: x => { el("#pr").value = "qrbn"[x/100|0] || "q"; el("#area").children[x % 100]?.click(); } }
+};
+const PREFISSO = "salagiochi-", LIB = "https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js";
+const AIUTO = "La rete potrebbe bloccare il collegamento diretto (P2P). Provate la stessa Wi-Fi, i dati mobili o un hotspot, oppure giocate in “2 giocatori” sullo stesso telefono.";
+let peer = null, conn = null, ruolo = 0, codice = "", R = null, fatto = null, riproduco = false, battito = 0, sentito = 0, riprova = 0, scadenza = 0;
+const info = t => el("#rete").textContent = t;
+const connesso = () => !!conn?.open;
+const invia = m => { if (connesso()) conn.send(JSON.stringify(m)); };
+const muta = f => { riproduco = true; try { f(); } finally { riproduco = false; } };
+
+function allinea() {
+  muta(() => {
+    if (!fatto || fatto.e !== R.e) {
+      if (id !== R.g) apri(R.g);
+      ADATTATORI[R.g].avvia(R.v); fatto = {e:R.e, n:0};
+    }
+    for (; fatto.n < R.l.length; fatto.n++) ADATTATORI[R.g].premi(R.l[fatto.n]);
+  });
+}
+function nuovaStanza(g) { R = {e:Date.now(), g, v:$("gioco").value, l:[]}; allinea(); invia({t:"nuova", s:R}); }
+const casella = x => Number.isInteger(x) && x >= 0 && x < 400;
+const valido = s => s && Number.isFinite(s.e) && Object.hasOwn(ADATTATORI, s.g) && Object.hasOwn(REGOLE, s.v) && Array.isArray(s.l) && s.l.every(casella);
+
+function ricevi(testo) {
+  let m; try { m = JSON.parse(testo); } catch (e) { return; }
+  sentito = Date.now();
+  if ((m.t === "stato" || m.t === "nuova") && valido(m.s)) {
+    if (!R || m.s.e > R.e || m.s.e === R.e && m.s.l.length > R.l.length) { R = m.s; allinea(); }
+  } else if (m.t === "mossa" && R) {
+    if (m.e !== R.e || m.n !== R.l.length || !casella(m.x)) return invia({t:"richiedi"});
+    if (ADATTATORI[R.g].turno() === ruolo) return; // non è il turno dell'amico
+    R.l.push(m.x); allinea();
+  } else if (m.t === "azzera" && R) muta(() => el(R.g === "tris" ? "#azzera" : "#z2").click());
+  else if (m.t === "richiedi" && R) invia({t:"stato", s:R});
+  else if (m.t === "pieno") { esci(); info("Stanza piena: ci sono già due giocatori."); }
+}
+
+function usa(c) {
+  conn = c;
+  c.on("open", () => {
+    clearTimeout(scadenza); clearInterval(battito); sentito = Date.now();
+    info(`Connesso. Sei ${ruolo ? "O (o il Nero)" : "X (o il Bianco)"}. Stanza ${codice}.`);
+    if (R) invia({t:"stato", s:R});
+    battito = setInterval(() => {
+      invia({t:"ping"});
+      if (Date.now() - sentito > 12000) { c.close(); perso(c); }
+    }, 3000);
+  });
+  c.on("data", d => { if (c === conn) ricevi(d); });
+  c.on("close", () => perso(c));
+  c.on("error", () => perso(c));
+}
+function perso(c) {
+  if (c !== conn) return;
+  conn = null; clearInterval(battito);
+  info(ruolo ? "Disconnesso. Riprovo tra poco…" : "Disconnesso. In attesa dell’amico…");
+  if (ruolo) { clearTimeout(riprova); riprova = setTimeout(chiama, 3000); }
+}
+// Solo l'ospite (O) chiama chi ha creato la stanza
+function chiama() {
+  if (!peer || peer.destroyed || connesso()) return;
+  clearTimeout(scadenza);
+  usa(peer.connect(PREFISSO + codice, {reliable:true}));
+  scadenza = setTimeout(() => { if (!connesso()) { info("Errore rete. " + AIUTO); perso(conn); } }, 15000);
+}
+const libreria = () => window.Peer ? Promise.resolve() : new Promise((ok, no) => {
+  const s = document.createElement("script"); s.src = LIB; s.onload = ok; s.onerror = () => { s.remove(); no(); };
+  document.head.append(s);
+});
+async function collega(c, r) {
+  esci(); codice = c; ruolo = r; info("Collegamento in corso…");
+  const mio = c;
+  try { await libreria(); } catch (e) { return info("Errore rete: non riesco a caricare PeerJS. " + AIUTO); }
+  if (codice !== mio || peer) return;
+  peer = r ? new Peer() : new Peer(PREFISSO + c);
+  peer.on("open", () => {
+    if (r) return chiama();
+    if (!R) nuovaStanza(ADATTATORI[id] ? id : "tris");
+    if (!connesso()) info(`In attesa dell’amico. Codice: ${codice}`);
+  });
+  peer.on("connection", n => {
+    if (r || connesso()) return n.on("open", () => { n.send(JSON.stringify({t:"pieno"})); setTimeout(() => n.close(), 500); });
+    usa(n);
+  });
+  peer.on("disconnected", () => setTimeout(() => peer && !peer.destroyed && peer.reconnect(), 2000));
+  peer.on("error", e => {
+    if (e.type === "peer-unavailable") { info("Stanza non trovata. Controlla il codice; riprovo…"); conn = null; clearTimeout(scadenza); riprova = setTimeout(chiama, 4000); }
+    else info("Errore rete (" + e.type + "). " + AIUTO);
+  });
+}
+function esci() {
+  clearInterval(battito); clearTimeout(riprova); clearTimeout(scadenza);
+  const p = peer; peer = null; conn = null; R = null; fatto = null; codice = "";
+  if (p) { p.destroy(); info("Sei uscito dalla stanza."); }
+}
+
+el("#crea").onclick = () => collega([...Array(6)].map(() => rnd([..."abcdefghmnprstuvz"])).join(""), 0);
+el("#entra").onclick = () => {
+  const c = el("#codice").value.trim().toLowerCase();
+  /^[a-z]{6}$/.test(c) ? collega(c, 1) : info("Il codice è di 6 lettere.");
+};
+el("#esci").onclick = esci;
+el("#copia").onclick = async () => {
+  if (!codice) return info("Prima crea una stanza.");
+  if (!location.protocol.startsWith("http")) return info(`Il link funziona solo se il file è su un sito web. Codice: ${codice}`);
+  const link = `${location.origin}${location.pathname}?room=${codice}`;
+  try { await navigator.clipboard.writeText(link); info("Link copiato. In attesa dell’amico…"); }
+  catch (e) { info("Copia questo link: " + link); }
+};
+// Blocca i tocchi fuori turno o senza collegamento
+document.addEventListener("click", e => {
+  if (!peer || riproduco) return;
+  const blocca = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+  if (e.target.closest("nav button")) return esci();
+  if (e.target.closest("#nuova, #n2")) { blocca(); if (R && connesso()) nuovaStanza(R.g); return; }
+  if (e.target.closest("#azzera, #z2")) return invia({t:"azzera"});
+  const c = e.target.closest("#griglia .cella, #area .q");
+  if (!c) return;
+  if (!R || !connesso() || ADATTATORI[R.g].turno() !== ruolo) return blocca();
+  const x = ADATTATORI[R.g].indice(c) + (R.g === "scacchi" ? 100 * "qrbn".indexOf(el("#pr").value) : 0);
+  invia({t:"mossa", e:R.e, n:R.l.length, x});
+  R.l.push(x); fatto.n = R.l.length;
+}, true);
+document.addEventListener("change", e => {
+  if (!peer || riproduco || !R) return;
+  if (e.target.id === "gioco") nuovaStanza("tris");
+  if (e.target.id === "modo" || e.target.id === "avv") nuovaStanza(R.g);
+});
+// Link di invito: ?room=CODICE
+const invito = typeof location !== "undefined" && new URLSearchParams(location.search).get("room")?.toLowerCase();
+if (/^[a-z]{6}$/.test(invito || "")) setTimeout(() => { el(".rete").open = true; el("#codice").value = invito; collega(invito, 1); }, 0);
+
+// ===== Navigazione =====
+const ICONE = { ultima:"M7 3h10v18H7zM10 12l2-4 2 4-2 4z", blackjack:"M4 6l9-2 3 14-9 2zM14 5l6 2-3 12", poker:"M12 3c-8 7-9 9-7 12s6 1 6 0l-2 6h6l-2-6c0 1 4 3 6 0s1-5-7-12z", tris:"M9 3v18M15 3v18M3 9h18M3 15h18", impiccato:"M4 21h12M7 21V3h9v4M16 7a2 2 0 100 4 2 2 0 000-4zM16 11v6", dama:"M12 4a8 8 0 100 16 8 8 0 000-16zM12 8a4 4 0 100 8 4 4 0 000-8z", scacchi:"M7 21h10M9 21l1-9H8l1-4h2V6H9V4h2V2h2v2h2v2h-2v2h2l1 4h-2l1 9", nomi:"M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3", navale:"M3 15h18l-3 5H6zM8 15V9h8v6M12 9V4" };
+function apri(nuovo) {
+  id = nuovo; gen++; salva("sala-gioco", id);
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.g===id));
+  el("#p-tris").hidden = id!=="tris"; el("#altro").hidden = id==="tris";
+  if (id==="tris") return;
+  const g = G[id];
+  el("#opz").innerHTML = g.opz;
+  el("#opz").querySelectorAll("select,#extra").forEach(s => s.onchange = avvia);
+  el("#guida").innerHTML = `<h2>${g.nome}: regole rapide</h2><ul>${g.regole.map(r => `<li>${r}</li>`).join("")}</ul><p><strong>Consiglio:</strong> ${g.consiglio}</p>`;
+  mostraPunti(); avvia();
+}
+function avvia() { gen++; const a = el("#area"); a.className = ""; a.innerHTML = ""; mostraPunti(); G[id].nuovo(); }
+for (const k of Object.keys(ICONE)) {
+  const b = document.createElement("button"); b.type = "button"; b.dataset.g = k;
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONE[k]}"/></svg>${k==="tris" ? "Tris" : G[k].nome}`;
+  b.onclick = () => apri(k); el("nav").append(b);
+}
+el("#n2").onclick = avvia;
+el("#z2").onclick = () => { delete punti[pk()]; salva("sala-punti", JSON.stringify(punti)); mostraPunti(); };
+let ultimo; try { ultimo = localStorage.getItem("sala-gioco"); } catch (e) {}
+apri(ultimo === "tris" || G[ultimo] ? ultimo : "tris");
+})();
+</script>
+</body>
+</html>
