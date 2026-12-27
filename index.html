@@ -99,6 +99,10 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .rete{background:var(--card);border-radius:10px;padding:10px;margin-bottom:16px}
 .rete summary{font-weight:600;cursor:pointer}.rete .btn{width:auto;margin-top:8px}
 .rete input{font:inherit;width:8em;padding:11px;border-radius:8px;border:2px solid var(--muted)}
+.altrui .mosse,.altrui .segreto,.altrui .mano,.altrui .campo-n,.altrui #via{display:none}
+.altrui.navale>:not(.mia){display:none}
+.mia{text-align:center;margin-top:10px}
+.mini-mare{display:grid;grid-template-columns:repeat(10,1fr);gap:2px}.mini-mare span{aspect-ratio:1;background:#2b6f8f;display:grid;place-items:center}.mini-mare .preso{background:#d9702b}
 </style>
 </head>
 <body>
@@ -115,13 +119,13 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
 
 <main>
 <nav aria-label="Scegli il gioco"></nav>
-<details class="rete"><summary>Online (2 telefoni)</summary>
+<details class="rete"><summary>Online (fino a 6 dispositivi)</summary>
   <button class="btn" id="crea" type="button">Crea una stanza</button>
   <input id="codice" maxlength="6" aria-label="Codice della stanza" placeholder="codice" autocomplete="off">
   <button class="btn" id="entra" type="button">Entra</button>
   <button class="btn" id="copia" type="button">Copia link</button>
   <button class="btn" id="esci" type="button">Esci</button>
-  <p id="rete" role="status" aria-live="polite">Tris, Dama e Scacchi: crea una stanza o entra con il codice.</p>
+  <p id="rete" role="status" aria-live="polite">Tutti i giochi: crea una stanza o entra con il codice.</p>
 </details>
 <div id="p-tris">
   <section class="gioco" aria-label="Area di gioco">
@@ -422,14 +426,22 @@ nuovaPartita();
 (() => {
 "use strict";
 // ===== Struttura comune =====
-const G = {}, el = (s) => document.querySelector(s), rnd = a => a[Math.floor(Math.random()*a.length)];
+const G = {}, el = (s) => document.querySelector(s), rnd = a => a[Math.floor(alea()*a.length)];
 let id = "tris", gen = 0, punti = {};
 try { punti = JSON.parse(localStorage.getItem("sala-punti")) || {}; } catch (e) {}
 const salva = (k,v) => { try { localStorage.setItem(k,v); } catch (e) {} };
-const dopo = (f,ms) => { const g = gen; setTimeout(() => g === gen && f(), ms); };
+let R = null, seme = 1;
+function alea() {
+  if (!R) return Math.random();
+  seme = (seme + 0x6D2B79F5) | 0;
+  let t = Math.imul(seme ^ seme >>> 15, 1 | seme);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+}
+const dopo = (f,ms) => { const g = gen; if (R && ms !== 1000) return f(); setTimeout(() => g === gen && f(), ms); };
 const dici = t => el("#st").textContent = t;
 const due = () => el("#avv")?.value === "due";
-const pk = () => G[id].voci2 && due() ? id + "-due" : id;
+const pk = () => (G[id]?.voci2 && due() ? id + "-due" : id) + (R ? "-rete" : "");
 // Schermata di passaggio tra giocatori
 function passa(testo, tasto, poi) {
   const a = el("#area"); a.className = "";
@@ -476,7 +488,7 @@ G.impiccato = { nome:"Impiccato", voci:["Vinte","Perse"], voci2:["Giocatore 1","
   opz: scelta("avv","Modalità",[["cpu","Parola del computer"],["due","2 giocatori"]]) + scelta("cat","Categoria", Object.keys(PAROLE).map(k => [k,k])),
   nuovo() {
     if (!due()) return this.parti(rnd(PAROLE[el("#cat").value].split(" ")).toUpperCase());
-    const autore = this.chi, a = el("#area"); this.tasto = () => {};
+    const autore = this.chi, a = el("#area"); this.tasto = () => {}; this.tocca = autore;
     a.innerHTML = `<label class="campo-n"><span>Giocatore ${autore+1}, scrivi la parola segreta</span><input id="segreta" type="password" maxlength="16" autocomplete="off"></label>` + bottone("via","Nascondi e gioca");
     dici("L’altro giocatore non guardi");
     el("#via").onclick = () => {
@@ -486,6 +498,7 @@ G.impiccato = { nome:"Impiccato", voci:["Vinte","Perse"], voci2:["Giocatore 1","
     };
   },
   parti(w, autore) {
+    this.tocca = autore === undefined ? -1 : 1-autore;
     const usate = new Set();
     let err = 0, fine = false;
     const PARTI = ['<circle cx="130" cy="55" r="15"/>','<path d="M130 70v50"/>','<path d="M130 82l-24 20"/>','<path d="M130 82l24 20"/>','<path d="M130 120l-20 34"/>','<path d="M130 120l20 34"/>'];
@@ -501,12 +514,13 @@ G.impiccato = { nome:"Impiccato", voci:["Vinte","Perse"], voci2:["Giocatore 1","
       <div class="tasti">${[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map(l => `<button aria-label="Lettera ${l}" ${usate.has(l)||fine ? "disabled" : ""}>${l}</button>`).join("")}</div>`;
       el("#area").querySelectorAll(".tasti button").forEach(b => b.onclick = () => this.tasto(b.textContent));
       dici(vinta ? "Hai indovinato!" : fine ? `Persa. Era ${w}` : `Errori: ${err} su 6. ${usate.size ? "Lettere provate: " + [...usate].join(" ") : ""}`);
+      if (fine) this.tocca = -1;
       if (fine) segna(autore === undefined ? (vinta ? 0 : 1) : (vinta ? 1-autore : autore));
     };
     disegna();
   }
 };
-addEventListener("keydown", e => { if (id === "impiccato" && !e.ctrlKey && !e.metaKey && !/SELECT|INPUT/.test(e.target.tagName)) G.impiccato.tasto(e.key.toUpperCase()); });
+addEventListener("keydown", e => { if (id === "impiccato" && !e.ctrlKey && !e.metaKey && !/SELECT|INPUT/.test(e.target.tagName)) R ? [...document.querySelectorAll(".tasti button")].find(b => b.textContent === e.key.toUpperCase())?.click() : G.impiccato.tasto(e.key.toUpperCase()); });
 
 // ===== Dama ===== (w = bianco/chiaro, muove verso l'alto)
 const pedina = p => `<svg viewBox="0 0 45 45" class="${p[0]}"><circle cx="22.5" cy="22.5" r="17"/><circle cx="22.5" cy="22.5" r="12"/>${p[1]==="D" ? '<path d="M14 28l-1-12 6 5 3.500-8 3.500 8 6-5-1 12z"/>' : ""}</svg>`;
@@ -562,7 +576,7 @@ G.dama = { nome:"Dama", voci:["Bianco","Nero","Patte"], opz:AVV,
       if (fine) segna(persa ? (t==="w"?1:0) : 2);
       disegna();
       if (!fine && t==="b" && cpu()) dopo(() => {
-        const v = mosseDama(b,"b").map(m => [m, -cercaDama(muoviDama(b,m),"w",4,-1e4,1e4) + Math.random()]);
+        const v = mosseDama(b,"b").map(m => [m, -cercaDama(muoviDama(b,m),"w",4,-1e4,1e4) + alea()]);
         mossa(v.sort((a,z) => z[1]-a[1])[0][0]);
       }, 400);
     };
@@ -683,7 +697,7 @@ G.scacchi = { nome:"Scacchi", voci:["Bianco","Nero","Patte"],
       disegna();
       if (!fine && s.t<0 && cpu()) dopo(() => {
         const d = +el("#liv").value;
-        const v = legali(s).map(m => [m, -cerca(applica(s,m), d, -1e6, 1e6) + Math.random()*5]);
+        const v = legali(s).map(m => [m, -cerca(applica(s,m), d, -1e6, 1e6) + alea()*5]);
         mossa(v.sort((a,z) => z[1]-a[1])[0][0]);
       }, 300);
     };
@@ -713,7 +727,8 @@ G.nomi = { nome:"Nomi Cose Città", voci:["Totale","Migliore","Turni"], voci2:["
   opz: scelta("avv","Modalità",[["cpu","Da solo"],["due","2 giocatori"]]) + scelta("tempo","Tempo",[["60","60 secondi"],["90","90 secondi"],["120","120 secondi"]]) + '<label>Categorie extra (separate da virgola)<input id="extra" value="Animali, Frutta"></label>',
   nuovo() {
     const L = rnd([..."ABCDEFGILMNOPRSTV"]), cat = ["Nomi","Cose","Città", ...el("#extra").value.split(",").map(x => x.trim()).filter(Boolean)];
-    const a = el("#area"), n = due() ? 2 : 1, risposte = [];
+    const a = el("#area"), n = R ? R.n : due() ? 2 : 1, risposte = [];
+    if (R) this.voci2 = [...Array(n).keys()].map(i => `Giocatore ${i+1}`), mostraPunti();
     const norm = x => x.trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
     const turno = p => passa(n>1 ? `Tocca al Giocatore ${p+1}. Gli altri non guardino.` : "Pronto?", "Avvia il timer", () => {
       let sec = +el("#tempo").value, finito = false;
@@ -732,22 +747,39 @@ G.nomi = { nome:"Nomi Cose Città", voci:["Totale","Migliore","Turni"], voci2:["
     const verifica = () => {
       const righe = [];
       cat.forEach((c,i) => risposte.forEach((r,p) => {
-        const w = norm(r[i]), pti = !w.startsWith(L) ? 0 : n>1 && w === norm(risposte[1-p][i]) ? 5 : 10;
+        const w = norm(r[i]), pti = !w.startsWith(L) ? 0 : w && risposte.some((x,q) => q !== p && norm(x[i]) === w) ? 5 : 10;
         righe.push({c, p, w:r[i], pti});
       }));
       a.innerHTML = righe.map(r => `<label class="campo-n"><span></span><select data-p="${r.p}">${[0,5,10].map(v => `<option ${v===r.pti?"selected":""}>${v}</option>`).join("")}</select></label>`).join("") + bottone("ok","Conferma punteggio");
       a.querySelectorAll(".campo-n span").forEach((s,i) => { const r = righe[i]; s.textContent = `${r.c}${n>1 ? `, Giocatore ${r.p+1}` : ""}: ${r.w || "(vuoto)"}`; });
       dici("Controllate le parole e i punti");
       el("#ok").onclick = () => {
-        const tot = [0,0];
+        const tot = Array(n).fill(0);
         a.querySelectorAll("select").forEach(x => tot[+x.dataset.p] += +x.value);
         segna(0,tot[0]);
-        segna(1, n>1 ? tot[1] : Math.max(0, tot[0] - punti[pk()][1]));
-        segna(2); el("#ok").disabled = true;
-        dici(n>1 ? `Giocatore 1: ${tot[0]} punti. Giocatore 2: ${tot[1]} punti.` : `Turno da ${tot[0]} punti`);
+        if (R) G.nomi.tocca = -1;
+        if (n>1) tot.slice(1).forEach((v,i) => segna(i+1, v));
+        else { segna(1, Math.max(0, tot[0] - punti[pk()][1])); segna(2); } el("#ok").disabled = true;
+        dici(n>1 ? tot.map((v,i) => `Giocatore ${i+1}: ${v} punti`).join(". ") : `Turno da ${tot[0]} punti`);
       };
     };
-    turno(0);
+    if (!R) return turno(0);
+    this.tocca = -1;
+    let sec = +el("#tempo").value, inviato = false;
+    a.innerHTML = `<p class="parola">${L}</p><p id="crono" role="timer"></p>${cat.map((c,i) => `<label class="campo-n"><span></span><input id="c${i}" autocomplete="off"></label>`).join("")}<button class="btn" id="stop" type="button" data-locale="1">Consegna</button>`;
+    a.querySelectorAll(".campo-n span").forEach((s,i) => s.textContent = cat[i]);
+    const spedisci = () => {
+      if (inviato || io >= n) return; inviato = true;
+      proponi({w:cat.map((c,i) => el("#c"+i).value.slice(0,30))});
+    };
+    this.consegna = (s, w) => {
+      risposte[s] = cat.map((c,i) => String(w[i] || ""));
+      if (risposte.filter(Boolean).length === n) { inviato = true; this.tocca = 0; verifica(); }
+      else if (s === io) { el("#stop").disabled = true; dici("Consegnato. Aspettiamo gli altri."); }
+    };
+    el("#stop").onclick = spedisci;
+    const e0 = R.e, tic = () => { if (inviato || R?.e !== e0) return; if (el("#crono")) el("#crono").textContent = `${sec} s`; if (sec-- <= 0) return spedisci(); dopo(tic,1000); };
+    dopo(tic,1000);
   }
 };
 
@@ -758,7 +790,7 @@ function metti(f, len, i, oriz) {
   if (oriz && i%10+len > 10 || celle.some(c => c>99 || f.some(n => n.includes(c)))) return false;
   f.push(celle); return true;
 }
-function casuale() { const f = []; while (f.length < 5) metti(f, NAVI[f.length], rnd([...Array(100).keys()]), Math.random()<.5); return f; }
+function casuale() { const f = []; while (f.length < 5) metti(f, NAVI[f.length], rnd([...Array(100).keys()]), alea()<.5); return f; }
 G.navale = { nome:"Battaglia Navale", voci:["Tu","CPU"], voci2:["Giocatore 1","Giocatore 2"],
   regole:["Ogni flotta ha 5 navi (5, 4, 3, 3, 2 caselle), piazzate a mano o a caso.","Si spara un colpo a turno. Vince chi affonda tutte le navi.","In due: passatevi il dispositivo quando richiesto, senza sbirciare.","Fiamma = colpito, X = affondata, punto = acqua."],
   consiglio:"Cerca a scacchiera; dopo un colpo prova le caselle vicine.",
@@ -775,6 +807,8 @@ G.navale = { nome:"Battaglia Navale", voci:["Tu","CPU"], voci2:["Giocatore 1","G
     }, click);
     const esito = (f,s,i) => { const n = f.find(n => n.includes(i)); return !n ? "acqua" : affondata(n,s) ? "colpito e affondato" : "colpito"; };
     const disegna = () => {
+      G.navale.tocca = fine ? -1 : p;
+      G.navale.mia = s => `<h3>La tua flotta</h3><div class="mini-mare">${[...Array(100).keys()].map(i => `<span class="${colpi[1-s].has(i) ? "preso" : ""}">${flotte[s].some(n => n.includes(i)) ? "■" : colpi[1-s].has(i) ? "•" : ""}</span>`).join("")}</div>`;
       a.className = "";
       a.innerHTML = `${posa ? "" : '<h3>Radar</h3><div id="radar"></div>'}<h3>Flotta${due2 ? " del " + chi() : ""}</h3><div id="flotta"></div><div id="avanti"></div>`;
       if (!posa) vista(el("#radar"), flotte[1-p], colpi[p], fine, spara);
@@ -792,13 +826,14 @@ G.navale = { nome:"Battaglia Navale", voci:["Tu","CPU"], voci2:["Giocatore 1","G
       });
     };
     const pulsante = (t, f) => { el("#avanti").innerHTML = bottone("vai",t); el("#vai").onclick = f; };
-    const consegna = poi => { attesa = true; passa(`Passate il dispositivo al Giocatore ${p+1}`, "Sono il Giocatore " + (p+1), () => { attesa = false; poi(); }); };
+    const consegna = poi => { if (R) { attesa = false; return poi(); } attesa = true; passa(`Passate il dispositivo al Giocatore ${p+1}`, "Sono il Giocatore " + (p+1), () => { attesa = false; poi(); }); };
     const spara = i => {
       if (fine || attesa || colpi[p].has(i)) return;
       colpi[p].add(i); attesa = true;
       const r = esito(flotte[1-p], colpi[p], i);
       if (tutte(flotte[1-p], colpi[p])) { fine = true; segna(p); }
       disegna();
+      if (fine) G.navale.tocca = -1;
       if (fine) return dici(due2 ? `Vince il Giocatore ${p+1}!` : "Hai vinto!");
       if (due2) { dici(`${chi()}: ${r}`); return pulsante("Fine turno", () => { p = 1-p; consegna(() => { disegna(); dici(`${chi()}: spara sul radar`); }); }); }
       dici(`Il tuo colpo: ${r}. Tocca alla CPU…`);
@@ -822,7 +857,7 @@ let POSTI = [0,1,2,3];
 const tavoloDa = min => scelta("tot","Giocatori al tavolo",[4,2,3,5,6,1].filter(n => n >= min).map(n => [n,n])) + scelta("um","Di cui persone (il resto CPU)",[1,2,3,4,5,6].map(n => [n,n]));
 const umani = () => Math.min(+el("#um").value, POSTI.length);
 const nomeP = i => i < umani() ? `Giocatore ${i+1}` : `CPU ${i+1}`;
-const mescola = a => { for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+const mescola = a => { for (let i = a.length-1; i > 0; i--) { const j = Math.floor(alea()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
 const SEMI = "♥♦♣♠", VALORI = {11:"J",12:"Q",13:"K",14:"A"};
 const mazzo = (min, n=1) => mescola(Array.from({length:n}, () => [...SEMI].flatMap(s => Array.from({length:15-min}, (_,i) => ({v:i+min, s})))).flat());
 const carta = c => c ? `<span class="c ${"♥♦".includes(c.s) ? "rossa" : ""}">${VALORI[c.v]||c.v}<br>${c.s}</span>` : '<span class="c dorso" aria-label="carta coperta"></span>';
@@ -839,7 +874,8 @@ function inizia(g) {
 // Con più persone, chiede di passare il dispositivo prima di mostrare la mano
 let visto = -1;
 function privato(i, poi) {
-  if (umani() < 2 || visto === i) return poi();
+  G[id].tocca = i;
+  if (R || umani() < 2 || visto === i) return poi();
   passa(`Passate il dispositivo al ${nomeP(i)}`, "Mostra le mie carte", () => { visto = i; poi(); });
 }
 
@@ -874,6 +910,7 @@ G.ultima = { nome:"Ultima carta", voci:[], opz:tavoloDa(2),
       if (M[t].length === 1 && !uno && t < umani()) { pesca(t,2); ultima += " Non ha detto Uno: pesca 2."; }
       const chi = t; effetto(c.v);
       if (!M[chi].length) {
+        G.ultima.tocca = -1;
         const pt = M.flat().reduce((s,x) => s + (x.k === "nero" ? 50 : isNaN(+x.v) || x.v === "+2" ? 20 : +x.v), 0);
         segna(chi, pt); const tot = punti[pk()][chi];
         tavolo(`<p class="parola">${nomeP(chi)} vince la mano: ${pt} punti</p>`, [["Prossima mano", avvia]]);
@@ -883,7 +920,7 @@ G.ultima = { nome:"Ultima carta", voci:[], opz:tavoloDa(2),
     };
     const passo = () => { t = dopoDi(); turno(); };
     const turno = () => {
-      uno = false; visto = umani() > 1 ? -1 : 0;
+      uno = false; visto = umani() > 1 ? -1 : 0; G.ultima.tocca = t; G.ultima.mia = s => M[s].map(faccia).join("");
       if (t >= umani()) {
         dici(`${ultima} Tocca a ${nomeP(t)}`);
         tavolo(info());
@@ -926,6 +963,7 @@ G.blackjack = { nome:"Blackjack", voci:[], opz:tavoloDa(1),
     const puntate = [];
     const vista = (coperta, azioni) => tavolo(`<p>Banco ${coperta ? carta(banco[0]) + carta() : banco.map(carta).join("") + " " + valore(banco)}</p>` + mani.map(m => `<p class="${m.attiva ? "attiva-m" : ""}">${nomeP(m.p)} (${m.punta}) ${m.h.map(carta).join("")} ${valore(m.h)} ${m.esito}</p>`).join(""), azioni);
     const punta = p => {
+      G.blackjack.tocca = p;
       if (p === POSTI.length) return distribuisci();
       if (p >= umani()) { puntate[p] = 10; return punta(p+1); }
       tavolo(`<p class="parola">${nomeP(p)}, quanto punti?</p>`, [10,25,50,100].map(v => [v, () => { puntate[p] = v; punta(p+1); }]));
@@ -937,6 +975,7 @@ G.blackjack = { nome:"Blackjack", voci:[], opz:tavoloDa(1),
       banco[0].v === 14 ? assicura(0) : controlla();
     };
     const assicura = p => {
+      G.blackjack.tocca = p;
       if (p >= umani()) return controlla();
       vista(true, [["Assicurazione", () => { assic[p] = puntate[p]/2; assicura(p+1); }], ["No", () => assicura(p+1)]]);
       dici(`${nomeP(p)}: vuoi l’assicurazione?`);
@@ -949,7 +988,7 @@ G.blackjack = { nome:"Blackjack", voci:[], opz:tavoloDa(1),
     const gioca = i => {
       const m = mani[i];
       if (!m) return chiudi();
-      mani.forEach(x => x.attiva = x === m);
+      mani.forEach(x => x.attiva = x === m); G.blackjack.tocca = m.p;
       if (m.h.length < 2) m.h.push(D.pop());
       const avanti = () => gioca(i+1), tira = () => { m.h.push(D.pop()); gioca(i); };
       if (valore(m.h) >= 21 || m.assi) return avanti();
@@ -971,7 +1010,7 @@ G.blackjack = { nome:"Blackjack", voci:[], opz:tavoloDa(1),
       vista(true, az); dici(`${nomeP(m.p)}: hai ${valore(m.h)}`);
     };
     const chiudi = () => {
-      mani.forEach(m => m.attiva = false);
+      mani.forEach(m => m.attiva = false); G.blackjack.tocca = -1;
       while (valore(banco) < 17) banco.push(D.pop());
       const b = valore(banco);
       mani.forEach(m => {
@@ -1007,13 +1046,15 @@ G.poker = { nome:"Poker italiano", voci:[], opz:tavoloDa(2),
     inizia(this); visto = -1;
     bassa = 11 - POSTI.length;
     const scarti = [], D = mazzo(bassa), M = POSTI.map(() => D.splice(0,5)), dentroG = POSTI.map(() => true);
-    let piatto = monte, fase = 0, inizio = Math.floor(Math.random()*POSTI.length), diario = "";
+    let piatto = monte, fase = 0, inizio = Math.floor(alea()*POSTI.length), diario = "";
     monte = 0;
     const paga = (p,q) => { segna(p,-q); piatto += q; };
     POSTI.forEach(p => paga(p,5));
     const vivi = () => POSTI.filter(p => dentroG[p]);
-    const vista = (p, azioni, extra="") => tavolo(`<p>Piatto: <strong>${piatto}</strong></p><p>${diario}</p>` + (p < umani() ? `<p>${nomeP(p)}: ${PUNTI_NOMI[valuta5(M[p]).cat]}</p><div class="mano">${M[p].map((c,i) => `<button data-i="${i}" aria-label="${VALORI[c.v]||c.v} di ${c.s}" aria-pressed="false">${carta(c)}</button>`).join("")}</div>` : "") + extra, azioni);
+    const vista = (p, azioni, extra="") => tavolo(`<p>Piatto: <strong>${piatto}</strong></p><p>${diario}</p>` + (p < umani() ? `<div class="segreto"><p>${nomeP(p)}: ${PUNTI_NOMI[valuta5(M[p]).cat]}</p><div class="mano">${M[p].map((c,i) => `<button data-i="${i}" aria-label="${VALORI[c.v]||c.v} di ${c.s}" aria-pressed="false">${carta(c)}</button>`).join("")}</div></div>` : "") + extra, azioni);
+    G.poker.mia = s => M[s].map(carta).join("") + `<p>${PUNTI_NOMI[valuta5(M[s]).cat]}</p>`;
     const fine = () => {
+      G.poker.tocca = -1;
       const v = vivi(), top = Math.max(...v.map(p => valuta5(M[p]).forza)), w = v.find(p => valuta5(M[p]).forza === top);
       segna(w, piatto);
       tavolo(v.map(p => `<p>${nomeP(p)} ${v.length > 1 ? M[p].map(carta).join("") + " " + PUNTI_NOMI[valuta5(M[p]).cat] : ""}</p>`).join(""), [["Nuova mano", avvia]]);
@@ -1027,7 +1068,7 @@ G.poker = { nome:"Poker italiano", voci:[], opz:tavoloDa(2),
         if (vivi().length === 1) return fine();
         if (!mancano) {
           if (fase === 1) return fine();
-          if (!posta) { monte = piatto; tavolo('<p class="parola">Nessuno ha aperto</p>', [["Nuova mano", avvia]]); return dici("Il piatto resta per la prossima mano"); }
+          if (!posta) { G.poker.tocca = -1; monte = piatto; tavolo('<p class="parola">Nessuno ha aperto</p>', [["Nuova mano", avvia]]); return dici("Il piatto resta per la prossima mano"); }
           return cambio(0);
         }
         const p = t; t = (t+1)%POSTI.length;
@@ -1047,7 +1088,7 @@ G.poker = { nome:"Poker italiano", voci:[], opz:tavoloDa(2),
         };
         if (p >= umani()) {
           dici(diario || `Tocca a ${nomeP(p)}`); vista(p);
-          return dopo(() => fai(puoi && val.cat >= (posta ? 2 : 1) && Math.random() < .7 ? "punta" : dovuto && !val.cat && Math.random() < .75 ? "lascia" : "segue"), 800);
+          return dopo(() => fai(puoi && val.cat >= (posta ? 2 : 1) && alea() < .7 ? "punta" : dovuto && !val.cat && alea() < .75 ? "lascia" : "segue"), 800);
         }
         privato(p, () => {
           const az = [[dovuto ? `Vedi ${dovuto}` : "Passa", () => fai("segue")], ["Lascia", () => fai("lascia")]];
@@ -1085,152 +1126,174 @@ G.poker = { nome:"Poker italiano", voci:[], opz:tavoloDa(2),
   }
 };
 
-// ===== ONLINE (2 telefoni) con PeerJS / WebRTC =====
-// Protocollo JSON: stato, mossa, nuova, azzera, richiedi, ping, pieno.
-// Per aggiungere un gioco alla suite: deve avere caselle cliccabili, un turno (0/1)
-// e nessuna informazione segreta. Aggiungilo a ADATTATORI.
-const ADATTATORI = {
-  tris: {
-    avvia: v => { $("gioco").value = v; $("modo").value = "due"; nuovaPartita(); },
-    turno: () => S.turno === "X" ? 0 : 1,
-    indice: c => celle.indexOf(c),
-    premi: x => celle[x % 100]?.click()
-  },
-  dama: { avvia: () => { el("#avv").value = "due"; avvia(); }, turno: () => G.dama.turno,
-    indice: c => [...c.parentNode.children].indexOf(c), premi: x => el("#area").children[x % 100]?.click() },
-  scacchi: { avvia: () => { el("#avv").value = "due"; avvia(); }, turno: () => G.scacchi.turno,
-    indice: c => [...c.parentNode.children].indexOf(c),
-    premi: x => { el("#pr").value = "qrbn"[x/100|0] || "q"; el("#area").children[x % 100]?.click(); } }
-};
+// ===== ONLINE con PeerJS (fino a 6 dispositivi) =====
+// Chi crea la stanza tiene la lista delle azioni e la invia a tutti; ogni dispositivo la ripete
+// con lo stesso seme casuale, quindi ottiene lo stesso mazzo, le stesse carte e lo stesso turno.
 const PREFISSO = "salagiochi-", LIB = "https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js";
-const AIUTO = "La rete potrebbe bloccare il collegamento diretto (P2P). Provate la stessa Wi-Fi, i dati mobili o un hotspot, oppure giocate in “2 giocatori” sullo stesso telefono.";
-let peer = null, conn = null, ruolo = 0, codice = "", R = null, fatto = null, riproduco = false, battito = 0, sentito = 0, riprova = 0, scadenza = 0;
+const AIUTO = "La rete potrebbe bloccare il collegamento diretto. Provate la stessa Wi-Fi o un’altra rete.";
+const MASSIMO = {tris:2, dama:2, scacchi:2, impiccato:2, navale:2, ultima:6, blackjack:6, poker:6, nomi:6};
+let peer = null, ospite = false, codice = "", io = 0, fatto = null, riproduco = false, scadenza = 0, riprova = 0;
+const linee_ = new Map(); // collegamento -> {posto, visto}
+const posti = [];         // chiavi dei giocatori, nell'ordine dei posti
+let chiave; try { chiave = sessionStorage.getItem("sala-k"); } catch (e) {}
+chiave ||= Math.random().toString(36).slice(2); try { sessionStorage.setItem("sala-k", chiave); } catch (e) {}
 const info = t => el("#rete").textContent = t;
-const connesso = () => !!conn?.open;
-const invia = m => { if (connesso()) conn.send(JSON.stringify(m)); };
+const manda = (c, m) => { if (c.open) c.send(JSON.stringify(m)); };
+const diffondi = () => linee_.forEach((d, c) => manda(c, {t:"stato", s:R}));
 const muta = f => { riproduco = true; try { f(); } finally { riproduco = false; } };
+const bottoni = () => R.g === "tris" ? celle : [...document.querySelectorAll("#area button, #opz button")];
+const campi = () => [...document.querySelectorAll("#area input, #area select, #pr")];
+const tocca = () => R.g === "tris" ? (S.turno === "X" ? 0 : 1) : R.g === "dama" || R.g === "scacchi" ? G[R.g].turno : G[R.g].tocca;
 
+function prepara() {
+  apri(R.g);
+  if (R.g === "tris") { $("gioco").value = R.v; $("modo").value = "due"; }
+  else {
+    for (const k in R.o) if (el("#"+k)) el("#"+k).value = R.o[k];
+    if (el("#avv")) el("#avv").value = "due";
+    if (el("#tot")) { el("#tot").value = Math.max(R.o.tot || 4, R.n); el("#um").value = R.n; }
+  }
+  delete punti[pk()]; monte = 0; G.impiccato.chi = 0; seme = R.seme;
+  R.g === "tris" ? nuovaPartita() : avvia();
+  fatto = {e:R.e, n:0};
+}
 function allinea() {
   muta(() => {
-    if (!fatto || fatto.e !== R.e) {
-      if (id !== R.g) apri(R.g);
-      ADATTATORI[R.g].avvia(R.v); fatto = {e:R.e, n:0};
+    if (!fatto || fatto.e !== R.e) prepara();
+    for (; fatto.n < R.l.length; fatto.n++) {
+      const a = R.l[fatto.n];
+      if (a.nuova) R.g === "tris" ? nuovaPartita() : avvia();
+      else if (a.zero) { delete punti[pk()]; if (R.g !== "tris") mostraPunti(); else { punti_tris(); } }
+      else if (a.w) G.nomi.consegna?.(a.s, a.w);
+      else { campi().forEach((c,i) => { if (a.v?.[i] !== undefined) c.value = a.v[i]; }); bottoni()[a.i]?.click(); }
     }
-    for (; fatto.n < R.l.length; fatto.n++) ADATTATORI[R.g].premi(R.l[fatto.n]);
   });
+  velo();
 }
-function nuovaStanza(g) { R = {e:Date.now(), g, v:$("gioco").value, l:[]}; allinea(); invia({t:"nuova", s:R}); }
-const casella = x => Number.isInteger(x) && x >= 0 && x < 400;
-const valido = s => s && Number.isFinite(s.e) && Object.hasOwn(ADATTATORI, s.g) && Object.hasOwn(REGOLE, s.v) && Array.isArray(s.l) && s.l.every(casella);
+const punti_tris = () => el("#azzera").click();
+// Mostra a ciascuno solo le proprie carte o navi
+function velo() {
+  if (!R) return;
+  const a = el("#area"), mio = R.g === "nomi" || tocca() === -1 || tocca() === io;
+  a.querySelector(".mia")?.remove();
+  a.classList.toggle("altrui", !mio && R.g !== "tris");
+  a.classList.toggle("navale", R.g === "navale");
+  const vista = !mio && io < R.n && G[R.g]?.mia?.(io);
+  if (vista) a.insertAdjacentHTML("beforeend", `<div class="mia">${vista}</div>`);
+  document.querySelectorAll("#opz select:not(#pr), #extra, #gioco, #modo").forEach(x => x.disabled = ospite);
+  info(`Stanza ${codice}. Sei il Giocatore ${io+1}. Collegati: ${R.collegati}.`);
+}
+// Solo chi ha creato la stanza: nuova sessione di gioco
+function sessione(g) {
+  const o = {};
+  if (id === g && g !== "tris") document.querySelectorAll("#opz select, #extra").forEach(x => o[x.id] = x.value);
+  R = {e:Date.now(), g, v:$("gioco").value, o, n:Math.max(1, Math.min(posti.length, MASSIMO[g])),
+       seme:Math.floor(Math.random()*2**31), l:[], collegati:linee_.size+1};
+  allinea(); diffondi();
+}
+// Solo chi ha creato la stanza: accetta un'azione se è il turno di quel posto
+function accetta(a, s) {
+  if (!R || s >= R.n || !a) return;
+  if (!a.nuova && !a.zero && !a.w && tocca() !== -1 && tocca() !== s) return;
+  R.l.push({...a, s}); allinea(); diffondi();
+}
+const proponi = a => ospite ? linee_.forEach((d,c) => manda(c, {t:"azione", e:R.e, a})) : accetta(a, 0);
 
-function ricevi(testo) {
+function ricevi(c, testo) {
   let m; try { m = JSON.parse(testo); } catch (e) { return; }
-  sentito = Date.now();
-  if ((m.t === "stato" || m.t === "nuova") && valido(m.s)) {
-    if (!R || m.s.e > R.e || m.s.e === R.e && m.s.l.length > R.l.length) { R = m.s; allinea(); }
-  } else if (m.t === "mossa" && R) {
-    if (m.e !== R.e || m.n !== R.l.length || !casella(m.x)) return invia({t:"richiedi"});
-    if (ADATTATORI[R.g].turno() === ruolo) return; // non è il turno dell'amico
-    R.l.push(m.x); allinea();
-  } else if (m.t === "azzera" && R) muta(() => el(R.g === "tris" ? "#azzera" : "#z2").click());
-  else if (m.t === "richiedi" && R) invia({t:"stato", s:R});
-  else if (m.t === "pieno") { esci(); info("Stanza piena: ci sono già due giocatori."); }
+  const d = linee_.get(c); if (!d) return; d.visto = Date.now();
+  if (!ospite) {
+    if (m.t === "ciao" && typeof m.k === "string") {
+      let p = posti.indexOf(m.k); const nuovo = p < 0;
+      if (nuovo) { if (posti.length >= 6) return manda(c, {t:"pieno"}); p = posti.push(m.k) - 1; }
+      d.posto = p; manda(c, {t:"tu", io:p});
+      if (nuovo) sessione(R.g); else { R.collegati = linee_.size+1; diffondi(); velo(); }
+    } else if (m.t === "azione" && m.e === R.e && d.posto) accetta(m.a, d.posto);
+  } else if (m.t === "tu") io = m.io;
+  else if (m.t === "stato" && Object.hasOwn(MASSIMO, m.s?.g) && Array.isArray(m.s.l)) { R = m.s; allinea(); }
+  else if (m.t === "pieno") { esci(); info("Stanza piena: ci sono già 6 giocatori."); }
 }
-
 function usa(c) {
-  conn = c;
   c.on("open", () => {
-    clearTimeout(scadenza); clearInterval(battito); sentito = Date.now();
-    info(`Connesso. Sei ${ruolo ? "O (o il Nero)" : "X (o il Bianco)"}. Stanza ${codice}.`);
-    if (R) invia({t:"stato", s:R});
-    battito = setInterval(() => {
-      invia({t:"ping"});
-      if (Date.now() - sentito > 12000) { c.close(); perso(c); }
-    }, 3000);
+    clearTimeout(scadenza); linee_.set(c, {visto:Date.now()});
+    if (ospite) manda(c, {t:"ciao", k:chiave});
   });
-  c.on("data", d => { if (c === conn) ricevi(d); });
-  c.on("close", () => perso(c));
-  c.on("error", () => perso(c));
+  c.on("data", d => ricevi(c, d));
+  c.on("close", () => perso(c)); c.on("error", () => perso(c));
 }
 function perso(c) {
-  if (c !== conn) return;
-  conn = null; clearInterval(battito);
-  info(ruolo ? "Disconnesso. Riprovo tra poco…" : "Disconnesso. In attesa dell’amico…");
-  if (ruolo) { clearTimeout(riprova); riprova = setTimeout(chiama, 3000); }
+  if (!linee_.delete(c) && !ospite) return;
+  if (!peer) return;
+  info(ospite ? "Disconnesso. Riprovo…" : "Un giocatore si è disconnesso. Lo aspetto…");
+  if (ospite) { clearTimeout(riprova); riprova = setTimeout(chiama, 3000); }
 }
-// Solo l'ospite (O) chiama chi ha creato la stanza
+setInterval(() => linee_.forEach((d,c) => {
+  manda(c, {t:"ping"});
+  if (Date.now() - d.visto > 15000) { c.close(); perso(c); }
+}), 3000);
 function chiama() {
-  if (!peer || peer.destroyed || connesso()) return;
-  clearTimeout(scadenza);
+  if (!peer || peer.destroyed || [...linee_.keys()].some(c => c.open)) return;
+  linee_.clear(); clearTimeout(scadenza);
   usa(peer.connect(PREFISSO + codice, {reliable:true}));
-  scadenza = setTimeout(() => { if (!connesso()) { info("Errore rete. " + AIUTO); perso(conn); } }, 15000);
+  scadenza = setTimeout(() => { info("Errore rete. " + AIUTO); chiama(); }, 15000);
 }
 const libreria = () => window.Peer ? Promise.resolve() : new Promise((ok, no) => {
   const s = document.createElement("script"); s.src = LIB; s.onload = ok; s.onerror = () => { s.remove(); no(); };
   document.head.append(s);
 });
-async function collega(c, r) {
-  esci(); codice = c; ruolo = r; info("Collegamento in corso…");
-  const mio = c;
+async function collega(c, comeOspite) {
+  esci(); codice = c; ospite = comeOspite; info("Collegamento in corso…");
   try { await libreria(); } catch (e) { return info("Errore rete: non riesco a caricare PeerJS. " + AIUTO); }
-  if (codice !== mio || peer) return;
-  peer = r ? new Peer() : new Peer(PREFISSO + c);
+  if (codice !== c || peer) return;
+  peer = ospite ? new Peer() : new Peer(PREFISSO + c);
   peer.on("open", () => {
-    if (r) return chiama();
-    if (!R) nuovaStanza(ADATTATORI[id] ? id : "tris");
-    if (!connesso()) info(`In attesa dell’amico. Codice: ${codice}`);
+    if (ospite) return chiama();
+    if (!R) { io = 0; posti.push(chiave); sessione(id); }
+    info(`In attesa degli amici. Codice: ${codice}`);
   });
-  peer.on("connection", n => {
-    if (r || connesso()) return n.on("open", () => { n.send(JSON.stringify({t:"pieno"})); setTimeout(() => n.close(), 500); });
-    usa(n);
-  });
+  peer.on("connection", n => ospite ? n.close() : usa(n));
   peer.on("disconnected", () => setTimeout(() => peer && !peer.destroyed && peer.reconnect(), 2000));
   peer.on("error", e => {
-    if (e.type === "peer-unavailable") { info("Stanza non trovata. Controlla il codice; riprovo…"); conn = null; clearTimeout(scadenza); riprova = setTimeout(chiama, 4000); }
+    if (e.type === "peer-unavailable") { info("Stanza non trovata. Riprovo…"); linee_.clear(); clearTimeout(scadenza); riprova = setTimeout(chiama, 4000); }
     else info("Errore rete (" + e.type + "). " + AIUTO);
   });
 }
 function esci() {
-  clearInterval(battito); clearTimeout(riprova); clearTimeout(scadenza);
-  const p = peer; peer = null; conn = null; R = null; fatto = null; codice = "";
-  if (p) { p.destroy(); info("Sei uscito dalla stanza."); }
+  clearTimeout(riprova); clearTimeout(scadenza);
+  const p = peer; peer = null; R = null; fatto = null; codice = ""; linee_.clear(); posti.length = 0;
+  if (p) { p.destroy(); apri(id); info("Sei uscito dalla stanza."); }
 }
-
-el("#crea").onclick = () => collega([...Array(6)].map(() => rnd([..."abcdefghmnprstuvz"])).join(""), 0);
+el("#crea").onclick = () => collega([...Array(6)].map(() => "abcdefghmnprstuvz"[Math.floor(Math.random()*17)]).join(""), false);
 el("#entra").onclick = () => {
   const c = el("#codice").value.trim().toLowerCase();
-  /^[a-z]{6}$/.test(c) ? collega(c, 1) : info("Il codice è di 6 lettere.");
+  /^[a-z]{6}$/.test(c) ? collega(c, true) : info("Il codice è di 6 lettere.");
 };
 el("#esci").onclick = esci;
 el("#copia").onclick = async () => {
   if (!codice) return info("Prima crea una stanza.");
-  if (!location.protocol.startsWith("http")) return info(`Il link funziona solo se il file è su un sito web. Codice: ${codice}`);
+  if (!location.protocol.startsWith("http")) return info(`Il link funziona solo da un sito web. Codice: ${codice}`);
   const link = `${location.origin}${location.pathname}?room=${codice}`;
-  try { await navigator.clipboard.writeText(link); info("Link copiato. In attesa dell’amico…"); }
-  catch (e) { info("Copia questo link: " + link); }
+  try { await navigator.clipboard.writeText(link); info("Link copiato."); } catch (e) { info("Copia questo link: " + link); }
 };
-// Blocca i tocchi fuori turno o senza collegamento
+// Ogni tocco sul gioco diventa un'azione condivisa
 document.addEventListener("click", e => {
   if (!peer || riproduco) return;
-  const blocca = () => { e.preventDefault(); e.stopImmediatePropagation(); };
-  if (e.target.closest("nav button")) return esci();
-  if (e.target.closest("#nuova, #n2")) { blocca(); if (R && connesso()) nuovaStanza(R.g); return; }
-  if (e.target.closest("#azzera, #z2")) return invia({t:"azzera"});
-  const c = e.target.closest("#griglia .cella, #area .q");
-  if (!c) return;
-  if (!R || !connesso() || ADATTATORI[R.g].turno() !== ruolo) return blocca();
-  const x = ADATTATORI[R.g].indice(c) + (R.g === "scacchi" ? 100 * "qrbn".indexOf(el("#pr").value) : 0);
-  invia({t:"mossa", e:R.e, n:R.l.length, x});
-  R.l.push(x); fatto.n = R.l.length;
+  const b = e.target.closest("nav button, #nuova, #n2, #azzera, #z2, #griglia .cella, #area button, #opz button");
+  if (!b || b.dataset.locale) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (!R) return;
+  if (b.closest("nav")) return ospite ? info("Il gioco lo sceglie chi ha creato la stanza.") : sessione(b.dataset.g);
+  if (b.matches("#nuova, #n2")) return proponi({nuova:1});
+  if (b.matches("#azzera, #z2")) return proponi({zero:1});
+  if (tocca() !== -1 && tocca() !== io) return;
+  const i = bottoni().indexOf(b);
+  if (i >= 0) proponi({i, v:campi().map(c => c.value)});
 }, true);
 document.addEventListener("change", e => {
-  if (!peer || riproduco || !R) return;
-  if (e.target.id === "gioco") nuovaStanza("tris");
-  if (e.target.id === "modo" || e.target.id === "avv") nuovaStanza(R.g);
+  if (peer && !riproduco && !ospite && R && e.target.matches("#opz select:not(#pr), #extra, #gioco, #modo")) sessione(R.g);
 });
-// Link di invito: ?room=CODICE
 const invito = typeof location !== "undefined" && new URLSearchParams(location.search).get("room")?.toLowerCase();
-if (/^[a-z]{6}$/.test(invito || "")) setTimeout(() => { el(".rete").open = true; el("#codice").value = invito; collega(invito, 1); }, 0);
+if (/^[a-z]{6}$/.test(invito || "")) setTimeout(() => { el(".rete").open = true; el("#codice").value = invito; collega(invito, true); }, 0);
 
 // ===== Navigazione =====
 const ICONE = { ultima:"M7 3h10v18H7zM10 12l2-4 2 4-2 4z", blackjack:"M4 6l9-2 3 14-9 2zM14 5l6 2-3 12", poker:"M12 3c-8 7-9 9-7 12s6 1 6 0l-2 6h6l-2-6c0 1 4 3 6 0s1-5-7-12z", tris:"M9 3v18M15 3v18M3 9h18M3 15h18", impiccato:"M4 21h12M7 21V3h9v4M16 7a2 2 0 100 4 2 2 0 000-4zM16 11v6", dama:"M12 4a8 8 0 100 16 8 8 0 000-16zM12 8a4 4 0 100 8 4 4 0 000-8z", scacchi:"M7 21h10M9 21l1-9H8l1-4h2V6H9V4h2V2h2v2h2v2h-2v2h2l1 4h-2l1 9", nomi:"M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3", navale:"M3 15h18l-3 5H6zM8 15V9h8v6M12 9V4" };
