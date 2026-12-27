@@ -208,10 +208,10 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
 </div>
 </main>
 
-<details id="chat" hidden>
+<details id="chat">
   <summary>Chat <span id="nuovi"></span></summary>
   <ul id="messaggi" aria-live="polite"></ul>
-  <div class="scrivi"><input id="testo" maxlength="200" aria-label="Scrivi un messaggio" placeholder="Scrivi…" autocomplete="off"><button class="btn" id="spedisci" type="button">Invia</button></div>
+  <div class="scrivi"><input id="testo" maxlength="200" aria-label="Scrivi un messaggio" placeholder="Scrivi (serve una stanza)" autocomplete="off"><button class="btn" id="spedisci" type="button">Invia</button></div>
 </details>
 <footer>Sala giochi alla lavagna. Il punteggio resta salvato solo in questo browser.</footer>
 
@@ -1211,7 +1211,8 @@ function pubblica(da, x) {
 }
 function scrivi() {
   const x = el("#testo").value.trim();
-  if (!x || !peer) return;
+  if (!x) return;
+  if (!peer) return info("Per chattare crea una stanza o entra in una stanza."), el(".rete").open = true;
   if (!ospite) pubblica(0, x);
   else if ([...linee_.keys()].some(c => c.open)) linee_.forEach((d,c) => manda(c, {t:"chat", x}));
   else return; // scollegato: il testo resta nel campo
@@ -1305,7 +1306,7 @@ async function collega(c, comeOspite) {
 function esci() {
   clearTimeout(riprova); clearTimeout(scadenza);
   const p = peer; peer = null; R = null; fatto = null; codice = ""; linee_.clear(); posti.length = 0;
-  storia = []; el("#messaggi").innerHTML = ""; el("#chat").hidden = true;
+  storia = []; el("#messaggi").innerHTML = "";
   if (p) { p.destroy(); apri(id); info("Sei uscito dalla stanza."); }
 }
 el("#crea").onclick = () => collega([...Array(6)].map(() => "abcdefghmnprstuvz"[Math.floor(Math.random()*17)]).join(""), false);
