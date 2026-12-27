@@ -65,7 +65,7 @@ footer{color:var(--muted);text-align:center;margin-top:24px}
 .cella.scelta{background:#ffd95a55}
 [hidden]{display:none!important}
 nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px}
-@media(min-width:760px){nav{grid-template-columns:repeat(9,1fr)}}
+@media(min-width:760px){nav{grid-template-columns:repeat(7,1fr)}}
 nav button{font:inherit;font-size:.8rem;line-height:1.2;padding:8px 2px;background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:10px;cursor:pointer;display:grid;justify-items:center;gap:4px}
 nav button[aria-pressed="true"]{border-color:var(--ink);font-weight:700}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
@@ -109,6 +109,11 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
 #messaggi{list-style:none;margin:8px 0;padding:0;height:min(220px,35vh);overflow-y:auto;overflow-wrap:anywhere}
 .scrivi{display:flex;gap:6px}.scrivi input{flex:1;min-width:0;font:inherit;padding:9px;border-radius:8px;border:1px solid var(--muted)}.scrivi .btn{width:auto}
 #chat:not([hidden])~footer{padding-bottom:70px}
+.f4{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;background:#2660b8;padding:6px;border-radius:8px}
+.f4 button{aspect-ratio:1;border-radius:50%;border:0;padding:0;background:#e9eef0;cursor:pointer}.f4 .p0{background:var(--x)}.f4 .p1{background:var(--o)}
+.mem{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px}.mem svg{width:100%;height:100%;display:block}.mem button{aspect-ratio:1;min-width:0;padding:1px;overflow:hidden;line-height:1;font-size:clamp(1.1rem,calc(28vw / var(--n)),2.4rem);border-radius:8px;border:0;background:#fff;color:#17272b;cursor:pointer}.mem .presa-m{opacity:.45}
+.wr{display:flex;justify-content:center;gap:4px;margin:4px}.wr span{width:40px;height:40px;display:grid;place-items:center;font-weight:700;border-radius:6px;color:#fff}.wr .v{background:#23814a}.wr .y{background:#b88a00}.wr .g{background:#666}
+.chi{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.chi button{background:#fff;color:#17272b;border:0;border-radius:6px;padding:2px;font-size:.75rem}.chi svg{width:100%;display:block}.chi .fuori{opacity:.2}.chi.solo{display:block;width:90px;margin:auto;background:#fff;border-radius:8px}
 </style>
 </head>
 <body>
@@ -120,7 +125,7 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
     <path d="M12 12l8 8m0-8l-8 8M44 44l8 8m0-8l-8 8" stroke="#ffd95a" stroke-width="4" stroke-linecap="round"/>
     <circle cx="33" cy="33" r="5" fill="none" stroke="#ff9fb4" stroke-width="4"/>
   </svg>
-  <div><h1>Sala giochi alla lavagna</h1><p>Nove giochi per l’intervallo.</p></div>
+  <div><h1>Sala giochi alla lavagna</h1><p>Quattordici giochi per l’intervallo.</p></div>
 </header>
 
 <main>
@@ -1137,12 +1142,277 @@ G.poker = { nome:"Poker italiano", voci:[], opz:tavoloDa(2),
   }
 };
 
+// ===== Cinque giochi in più (CPU, 2 sullo stesso schermo, online) =====
+const DUE = { voci:["Tu","CPU","Patte"], voci2:["Giocatore 1","Giocatore 2","Patte"] };
+const nome2 = t => due() ? `Giocatore ${t+1}` : t ? "CPU" : "Tu";
+const giocaCPU = t => !due() && t === 1;
+const tasto = (html, etichetta, cl="") => `<button type="button" class="${cl}" aria-label="${etichetta}">${html}</button>`;
+const clic = (sel, f) => el("#area").querySelectorAll(sel).forEach((b,i) => b.onclick = () => f(i));
+
+G.forza4 = { nome:"Forza 4", ...DUE, opz:AVV,
+  regole:["Tocca una colonna: la pedina cade in fondo.","Vince chi ne allinea 4 in riga, colonna o diagonale."], consiglio:"Le colonne centrali offrono più possibilità.",
+  nuovo() {
+    const b = Array(42).fill(-1); let t = 0, fine = false;
+    const libera = c => [5,4,3,2,1,0].map(r => r*7+c).find(i => b[i] < 0);
+    const vince = i => [[0,1],[1,0],[1,1],[1,-1]].some(([dr,dc]) => {
+      let n = 1;
+      for (const s of [1,-1]) for (let k = 1; ; k++) {
+        const r = (i/7|0)+dr*k*s, c = i%7+dc*k*s;
+        if (r<0||r>5||c<0||c>6||b[r*7+c] !== b[i]) break; n++;
+      }
+      return n >= 4;
+    });
+    const prova = (c,p) => { const i = libera(c); if (i === undefined) return false; b[i] = p; const v = vince(i); b[i] = -1; return v; };
+    const mossa = c => {
+      const i = libera(c); if (fine || i === undefined) return;
+      b[i] = t; const v = vince(i); fine = v || b.every(x => x >= 0);
+      if (fine) segna(v ? t : 2); else t = 1-t;
+      disegna(v);
+      if (!fine && giocaCPU(t)) dopo(() => {
+        const col = [3,2,4,1,5,0,6].filter(c => libera(c) !== undefined);
+        const sicure = col.filter(c => { const i = libera(c); b[i] = 1; const male = prova(c,0); b[i] = -1; return !male; });
+        const scelte = sicure.length ? sicure : col;
+        mossa(col.find(c => prova(c,1)) ?? col.find(c => prova(c,0)) ?? scelte[alea() < .7 ? 0 : Math.floor(alea()*scelte.length)]);
+      }, 600);
+    };
+    const disegna = v => {
+      this.tocca = fine ? -1 : t;
+      el("#area").innerHTML = `<div class="f4">${b.map((x,i) => tasto("", `Colonna ${i%7+1}, riga ${6-(i/7|0)}: ${x<0 ? "vuota" : x ? "rosa" : "gialla"}`, "p"+x)).join("")}</div>`;
+      clic(".f4 button", i => { if (!giocaCPU(t)) mossa(i%7); });
+      dici(fine ? (v ? `Vince ${nome2(t)}!` : "Patta") : `Turno: ${nome2(t)} (${t ? "rosa" : "giallo"})`);
+    };
+    disegna();
+  }
+};
+
+const TEMI = {
+  frutta:"🍎 🍏 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🥑 🍆 🥔 🥕 🌽 🍄 🫑 🥒 🥬 🥦 🧄 🧅 🥜 🌰".split(" "),
+  animali:"🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🦆 🦉 🦇 🐺 🐴 🦄 🐝 🦋 🐌 🐞 🐢 🐍 🐙 🐬".split(" "),
+  cose:"⚽ 🏀 🎸 🎺 🎨 🚗 🚲 🚀 🚁 ⛵ 🏠 ⌚ 📱 💻 📷 📺 💡 🔑 🔨 ✂️ 📚 ✏️ 🎁 🎈 👓 👑 🎩 👟 🌂 ⏰ 🧸 🔔".split(" "),
+  // 32 emblemi originali: 16 simboli × 2 colori
+  anime:[
+    '<path d="M14 40L38 8l4 1-1 5-23 30zM11 35l10 10M13 43l-5 4"/><path d="M14 30q-9-8 0-20 0 8 6 9z"/>', // katana e fiamma
+    '<path d="M9 8l10 9h12L41 8v20L25 45 9 28zM15 25l7 3M35 25l-7 3M22 37h6"/>', // maschera da volpe
+    '<path d="M25 26c5 0 5-8-1-8-9 0-11 14 0 17 13 3 20-13 11-23l7-3-2 9M36 12l-6-5"/>', // drago a spirale
+    '<path d="M25 4l13 16-13 26-13-26zM12 20h26M25 4l-5 16 5 26 5-26z"/>', // cristallo
+    '<path d="M28 6a20 20 0 1016 28A17 17 0 0128 6zM38 10l2 5 5 1-4 3 1 6-4-3-5 3 2-6-4-3h5z"/>', // luna e stella
+    '<path d="M29 3L11 29h12l-4 19 20-28H27z"/>', // fulmine
+    '<path d="M25 25C12 14 20 2 25 9c5-7 13 5 0 16zm0 0c4-16 18-12 13-5 9 2 2 15-13 5zm0 0c16 1 16 15 8 13 0 9-14 6-8-13zm0 0c6 19-8 22-8 13-8 2-8-12 8-13zm0 0C10 35 3 22 12 20 7 13 21 9 25 25z"/>', // ciliegio
+    '<path d="M25 3l6 16 16 6-16 6-6 16-6-16-16-6 16-6z"/><circle cx="25" cy="25" r="4"/>', // stella ninja
+    '<path d="M4 10q21 8 42 0M10 20h30M14 12v34M36 12v34"/>', // portale
+    '<path d="M4 25q21-24 42 0-21 24-42 0z"/><circle cx="25" cy="25" r="8"/><path d="M25 17v16"/>', // occhio
+    '<path d="M4 36q8-30 30-24-12 2-8 12 5 9 20 2-4 20-22 20T4 36z"/>', // onda
+    '<path d="M25 40Q4 36 4 8q8 12 21 14Q38 20 46 8q0 28-21 32zM12 24l13 6 13-6"/>', // ali
+    '<path d="M6 38V12l11 12 8-18 8 18 11-12v26zM6 44h38"/>', // corona
+    '<path d="M25 46C8 42 8 24 20 14c0 8 4 10 6 10-4-10 2-18 8-21-2 12 10 15 9 27-1 10-9 16-18 16z"/>', // fiamma
+    '<circle cx="12" cy="22" r="5"/><circle cx="20" cy="11" r="5"/><circle cx="32" cy="11" r="5"/><circle cx="39" cy="22" r="5"/><path d="M25 22c9 0 17 22 0 18-17 4-9-18 0-18z"/>', // zampa
+    '<path d="M25 4l18 6v15q-3 15-18 21Q10 40 7 25V10zM25 12v26M14 22h22"/>' // scudo
+  ].flatMap((s,i) => [["#c62f3b","#fff"],["#14213d","#ffd95a"]].map(([sf,tr]) =>
+    `<svg viewBox="0 0 50 50" aria-hidden="true"><rect width="50" height="50" rx="8" fill="${sf}"/><g fill="none" stroke="${tr}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">${s}</g></svg>`))
+};
+G.memory = { nome:"Memory", ...DUE,
+  opz: AVV + scelta("mlato","Tabella",[["4","4×4"],["6","6×6"],["8","8×8"]]) + scelta("mtema","Figure",[["frutta","Frutta e verdura"],["animali","Animali"],["cose","Cose"],["anime","Emblemi anime"],["misto","Misto"]]),
+  regole:["Scopri due carte: se sono uguali le prendi e giochi ancora.","Se sono diverse restano visibili fino al tocco successivo."], consiglio:"Ricorda le posizioni anche delle carte dell’avversario.",
+  nuovo() {
+    const lato = +el("#mlato").value || 4, tot = lato*lato, tema = el("#mtema").value;
+    const figure = mescola([...(TEMI[tema] || Object.values(TEMI).flat())]).slice(0, tot/2);
+    const c = mescola(figure.flatMap(x => [x,x])), presa = Array(tot).fill(false), visto = {}, pti = [0,0];
+    let t = 0, su = [], fine = false;
+    const scopri = i => {
+      if (fine || presa[i]) return;
+      if (su.length === 2) su = [];
+      if (su.includes(i)) return;
+      su.push(i); if (alea() < .6) visto[i] = c[i];
+      let ancora = true;
+      if (su.length === 2) {
+        const [a,z] = su;
+        if (c[a] === c[z]) { presa[a] = presa[z] = true; pti[t]++; su = []; }
+        else { t = 1-t; ancora = true; }
+        if (presa.every(Boolean)) { fine = true; segna(pti[0] === pti[1] ? 2 : pti[0] > pti[1] ? 0 : 1); ancora = false; }
+      }
+      disegna();
+      if (ancora && !fine && giocaCPU(t)) dopo(() => {
+        const aperte = su.length === 2 ? [] : su;
+        const ok = [...Array(tot).keys()].filter(k => !presa[k] && !aperte.includes(k));
+        const coppia = ok.find(k => visto[k] && (aperte.length ? visto[k] === c[aperte[0]] : ok.some(j => j !== k && visto[j] === visto[k])));
+        scopri(coppia ?? rnd(ok));
+      }, 900);
+    };
+    const disegna = () => {
+      this.tocca = fine ? -1 : t;
+      el("#area").innerHTML = `<div class="mem" style="--n:${lato}">${c.map((x,i) => { const v = presa[i] || su.includes(i); return tasto(v ? x : "?", `Carta ${i+1}: ${!v ? "coperta" : x[0] === "<" ? "emblema " + (figure.indexOf(x)+1) : x}`, presa[i] ? "presa-m" : ""); }).join("")}</div>`;
+      clic(".mem button", i => { if (!giocaCPU(t)) scopri(i); });
+      dici(`${fine ? "Fine!" : "Turno: " + nome2(t) + "."} Coppie: ${nome2(0)} ${pti[0]}, ${nome2(1)} ${pti[1]}`);
+    };
+    disegna();
+  }
+};
+
+const SCF = [["✊","Sasso"],["✋","Carta"],["✌️","Forbici"]];
+G.morra = { nome:"Sasso Carta Forbici", ...DUE, opz:AVV,
+  regole:["Sasso batte forbici, forbici battono carta, carta batte sasso.","In due, la scelta resta nascosta finché hanno scelto entrambi."], consiglio:"Non ripetere sempre la stessa mossa.",
+  nuovo() {
+    const s = [];
+    const turno = t => {
+      this.tocca = t;
+      const mostra = () => { tavolo('<p class="parola">Scegli</p>', SCF.map((x,i) => [`${x[0]} ${x[1]}`, () => scegli(t,i)])); dici(`Sceglie: ${nome2(t)}`); };
+      due() && !R ? passa(`Tocca al Giocatore ${t+1}. L’altro non guardi.`, "Scegli", mostra) : mostra();
+    };
+    const scegli = (t,i) => {
+      s[t] = i;
+      if (t === 0 && due()) return turno(1);
+      if (!due()) s[1] = Math.floor(alea()*3);
+      const e = s[0] === s[1] ? 2 : (s[0]-s[1]+3)%3 === 1 ? 0 : 1;
+      segna(e); this.tocca = -1;
+      tavolo(`<p class="parola">${SCF[s[0]][0]} contro ${SCF[s[1]][0]}</p>`, [["Altro giro", avvia]]);
+      dici(e === 2 ? "Pari" : `Vince ${nome2(e)}!`);
+    };
+    turno(0);
+  }
+};
+
+const PAROLE5 = "ACQUA ALBERO AMICO ANGELO BANCO BARCA BOSCO BRAVO CAMPO CANTO CARTA CIELO CUORE DENTE DOLCE FESTA FIORE FIUME FOGLIA FORNO FRAGOLA FUOCO GATTO GIOCO GNOMO LATTE LETTO LIBRO LIMONE LUCCIO MONDO MONTE NOTTE NUOVO PALLA PANCA PASTA PESCA PIANO PIZZA PONTE PORTA PRATO RAGNO RUOTA SASSO SCALA SEDIA SOGNO SPADA STILE TAZZA TETTO TRENO TORTA VENTO VERDE VOLPE ZAINO".split(" ").filter(w => w.length === 5);
+function colori(prova, w) {
+  const r = Array(5).fill("g"), resto = [...w];
+  [...prova].forEach((l,i) => { if (l === w[i]) { r[i] = "v"; resto[i] = ""; } });
+  [...prova].forEach((l,i) => { const k = resto.indexOf(l); if (r[i] !== "v" && k >= 0) { r[i] = "y"; resto[k] = ""; } });
+  return r.join("");
+}
+G.wordle = { nome:"Wordle", ...DUE, opz:AVV,
+  regole:["Indovinate a turno la stessa parola di 5 lettere: 8 tentativi in tutto.","Verde: lettera al posto giusto. Giallo: presente altrove. Grigio: assente."], consiglio:"Comincia con parole ricche di vocali diverse.",
+  nuovo() {
+    const w = rnd(PAROLE5), fatti = []; let t = 0, fine = false;
+    const invia_ = p => {
+      fatti.push(p); const v = p === w; fine = v || fatti.length === 8;
+      if (fine) segna(v ? t : 2); else t = 1-t;
+      disegna(v);
+      if (!fine && giocaCPU(t)) dopo(() => invia_(rnd(PAROLE5.filter(x => fatti.every(f => colori(f,x) === colori(f,w))))), 900);
+    };
+    const disegna = v => {
+      this.tocca = fine ? -1 : t;
+      const righe = fatti.map(p => `<div class="wr" aria-label="${p}">${[...p].map((l,i) => `<span class="${colori(p,w)[i]}">${l}</span>`).join("")}</div>`).join("");
+      el("#area").innerHTML = righe + (fine ? "" : '<label class="campo-n"><span>La tua parola</span><input id="wp" maxlength="5" autocomplete="off"></label><div class="mosse"><button class="btn" type="button">Prova</button></div>');
+      dici(fine ? (v ? `Indovinata da ${nome2(t)}!` : `Nessuno. Era ${w}`) : `Turno: ${nome2(t)}. Tentativo ${fatti.length+1} di 8`);
+      if (fine) return;
+      const b = el("#area").querySelector(".mosse button");
+      b.onclick = () => {
+        if (giocaCPU(t)) return;
+        const p = el("#wp").value.trim().toUpperCase();
+        /^[A-Z]{5}$/.test(p) ? invia_(p) : dici("Servono 5 lettere, senza accenti");
+      };
+      el("#wp").onkeydown = e => { if (e.key === "Enter") b.click(); };
+    };
+    disegna();
+  }
+};
+
+// Indovina chi: domande libere, i volti li escludi tu toccandoli
+const NOMI_CHI = "Anna Bruno Carla Dario Elena Fabio Gina Ivo Lara Marco Nina Olmo Piera Rocco Sara Tino Vera Ugo Zoe Nico Lia Elio Mara Remo".split(" "); // donna, uomo, alternati
+const CAPELLI = ["#f2c530","#1c1c1c","#c8452c","#7a4a22","#d9d9d9"], PELLE = ["#f8d5b8","#d9a066","#8d5524"], OCCHI = ["#5a3418","#1f6fd1","#238a45"];
+function volto(p) {
+  const k = CAPELLI[p.c], calvo = p.s === 3;
+  const dietro = p.s === 1 ? `<path d="M6 21Q6 4 20 4t14 17v19H6z" fill="${k}"/>` : "";
+  const sopra = calvo ? "" : p.s === 2 ? `<g fill="${k}">${[[9,18],[11,12],[16,9],[23,9],[29,12],[31,18]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="5"/>`).join("")}</g>` : `<path d="M8 21Q8 8 20 9t12 12Q22 12 8 21z" fill="${k}"/>`;
+  return `<svg viewBox="0 0 40 44" aria-hidden="true"><rect width="40" height="44" fill="${["#cfe8ff","#ffe3c2","#dcf5d0","#f1dcf7"][p.sf]}"/>${dietro}<path d="M7 44q13-14 26 0z" fill="${["#c62f3b","#2660b8","#23814a","#6b3fa0"][p.m]}"/><circle cx="20" cy="23" r="12" fill="${PELLE[p.pe]}"/>${sopra}
+  ${p.b ? `<path d="M9 25q11 25 22 0q-11 9-22 0z" fill="${k}"/>` : ""}<g fill="#fff"><ellipse cx="15" cy="22" rx="2.6" ry="2"/><ellipse cx="25" cy="22" rx="2.6" ry="2"/></g><g fill="${OCCHI[p.oc]}"><circle cx="15" cy="22" r="1.6"/><circle cx="25" cy="22" r="1.6"/></g>
+  <path d="M15 ${p.f ? 29 : 30}q5 ${p.f ? 4 : 2} 10 0" fill="none" stroke="#a3222e" stroke-width="${p.f ? 2 : 1.2}"/>${p.ba ? '<path d="M13 29q4-5 7-1q3-4 7 1q-4-1-7 0q-3-1-7 0z" fill="#3a2412"/>' : ""}${p.o ? '<g fill="none" stroke="#111"><circle cx="15" cy="22" r="4"/><circle cx="25" cy="22" r="4"/><path d="M19 22h2"/></g>' : ""}${p.h ? '<path d="M7 14h26v-2h-5V3H12v9H7z" fill="#333"/><path d="M12 10h16v2H12z" fill="#e0a800"/>' : ""}${p.or ? '<g fill="#ffc400" stroke="#8a6500" stroke-width=".5"><circle cx="8" cy="28" r="2.2"/><circle cx="32" cy="28" r="2.2"/></g>' : ""}</svg>`;
+}
+// Parole chiave capite dalla CPU (la prima che corrisponde vince)
+const CHIAVI = [
+  [/occhiali/, p => p.o], [/occhi.*(azzurr|blu)/, p => p.oc === 1], [/occhi.*verd/, p => p.oc === 2], [/occhi.*(marron|castan|scur)/, p => p.oc === 0],
+  [/cappell[oi]\b/, p => p.h], [/baffi/, p => p.ba], [/barba/, p => p.b], [/orecchin/, p => p.or], [/donna|femmina|ragazza/, p => p.f], [/uomo|maschio|ragazzo/, p => !p.f],
+  [/calv|pelat/, p => p.s === 3], [/ricci/, p => p.s === 2], [/lunghi/, p => p.s === 1], [/corti/, p => p.s === 0],
+  [/biond/, p => p.s !== 3 && p.c === 0], [/ner[io]|mor[ao]\b/, p => p.s !== 3 && p.c === 1], [/ross[io]/, p => p.s !== 3 && p.c === 2], [/castan|marron/, p => p.s !== 3 && p.c === 3], [/bianc|grigi/, p => p.s !== 3 && p.c === 4],
+  [/pelle.*chiar/, p => p.pe === 0], [/pelle.*scur/, p => p.pe === 2]
+];
+const DOMANDE_CPU = [["È una donna",8],["Ha gli occhiali",0],["Ha il cappello",4],["Ha la barba",6],["Ha gli orecchini",7],["Ha i capelli lunghi",12],["È calvo",10],["Ha i capelli biondi",14],["Ha i capelli neri",15],["Ha gli occhi azzurri",1]];
+G.chi = { nome:"Indovina chi", ...DUE, opz:AVV,
+  regole:["Ognuno sceglie il proprio personaggio segreto.","Scrivi una domanda da sì o no: in due risponde l’avversario, contro la CPU risponde lei.","Tocca i volti da escludere (un altro tocco li rimette), poi premi “Fine turno”.","Quando sei sicuro premi “Indovino” e tocca un volto: se sbagli, perdi."], consiglio:"Scegli domande che dividono a metà i volti rimasti.",
+  nuovo() {
+    const n = k => Math.floor(alea()*k);
+    const tutti = NOMI_CHI.map((nome,i) => { const f = i%2 === 0; return {n:nome, f, c:n(5), s:f ? n(3) : [0,2,3][n(3)], pe:n(3), oc:n(3), o:alea()<.35, h:alea()<.25, b:!f && alea()<.4, ba:!f && alea()<.35, or:alea()<(f?.5:.15), sf:n(4), m:n(4)}; });
+    const segreto = [], fuori = [new Set(), new Set()];
+    let t = 0, fine = false, indovino = false, chiesto = false, msg = "";
+    const ritratto = s => segreto[s] ? `<p>Il tuo personaggio: <strong>${segreto[s].n}</strong></p><div class="chi solo">${volto(segreto[s])}</div>` : "";
+    this.mia = ritratto;
+    const scena = html => { el("#area").innerHTML = html; };
+    const passo = (p, testo, poi) => { this.tocca = p; due() && !R ? passa(testo, "Sono pronto", poi) : poi(); };
+    const volti = (spenti, et) => `<div class="mano chi">${tutti.map((x,i) => tasto(volto(x)+x.n, et + x.n, spenti.has(i) ? "fuori" : "")).join("")}</div>`;
+    const tenta = i => {
+      const v = tutti[i] === segreto[1-t]; fine = true; this.tocca = -1; segna(v ? t : 1-t);
+      scena(`<p class="parola">${nome2(v ? t : 1-t)} vince!</p><p>${nome2(0)}: ${segreto[0].n}. ${nome2(1)}: ${segreto[1].n}.</p>`);
+      dici(`${nome2(t)} dice ${tutti[i].n}: ${v ? "esatto" : "sbagliato"}!`);
+    };
+    const cambia = () => {
+      t = 1-t; chiesto = false; indovino = false;
+      if (giocaCPU(t)) return cpu_();
+      passo(t, `Tocca al Giocatore ${t+1}`, disegna);
+    };
+    // Turno della CPU: sceglie la domanda che divide meglio i volti rimasti
+    const cpu_ = () => {
+      this.tocca = 1; dici(`${msg} La CPU pensa…`);
+      dopo(() => {
+        const r = tutti.map((x,i) => i).filter(i => !fuori[1].has(i));
+        if (r.length === 1) return tenta(r[0]);
+        const resa = ([,k]) => Math.abs(r.filter(i => CHIAVI[k][1](tutti[i])).length - r.length/2);
+        const [testo,k] = [...DOMANDE_CPU].sort((a,z) => resa(a)-resa(z))[0];
+        const si = !!CHIAVI[k][1](segreto[0]);
+        r.forEach(i => !!CHIAVI[k][1](tutti[i]) !== si && fuori[1].add(i));
+        // Se nessuna domanda divide più i volti, tenta un nome
+        if (resa([testo,k]) === r.length/2) return tenta(r[n(r.length)]);
+        msg = `La CPU ha chiesto: ${testo}? ${si ? "Sì" : "No"}.`; t = 0; chiesto = false; disegna();
+      }, 900);
+    };
+    const chiedi = q => {
+      if (!due()) {
+        const s = q.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+        const c = !/\bnon\b|senza/.test(s) && CHIAVI.find(([re]) => re.test(s));
+        if (!c) return dici("Non ho capito. Chiedi in forma positiva di capelli, occhi, pelle, occhiali, cappello, barba, baffi, orecchini, donna o uomo.");
+        msg = `${q} La CPU risponde: ${c[1](segreto[1]) ? "Sì" : "No"}.`; chiesto = true; return disegna();
+      }
+      passo(1-t, `Passa al Giocatore ${2-t} per rispondere`, () => {
+        scena(`<p class="parola" id="dq"></p><div class="segreto">${ritratto(1-t)}</div><div class="mosse"><button class="btn" type="button">Sì</button><button class="btn" type="button">No</button></div>`);
+        el("#dq").textContent = q;
+        clic(".mosse button", i => {
+          msg = `${q} Risposta: ${i ? "No" : "Sì"}.`; chiesto = true;
+          passo(t, `Ripassa al Giocatore ${t+1}`, disegna);
+        });
+        dici(`${nome2(1-t)}, rispondi alla domanda`);
+      });
+    };
+    const disegna = () => {
+      this.tocca = t;
+      scena(`${chiesto ? "" : '<label class="campo-n"><span>La tua domanda</span><input id="dom" maxlength="80" autocomplete="off"></label>'}<div class="mosse">${chiesto ? "" : '<button class="btn primario chiedi" type="button">Chiedi</button>'}<button class="btn ind" type="button" aria-pressed="${indovino}">Indovino</button>${chiesto ? '<button class="btn primario avanti" type="button">Fine turno</button>' : ""}</div>${volti(fuori[t], "Volto di ")}`);
+      clic(".chiedi", () => { const q = el("#dom").value.trim(); q ? chiedi(q) : dici("Scrivi prima una domanda"); });
+      if (el("#dom")) el("#dom").onkeydown = e => { if (e.key === "Enter") el("#area").querySelector(".chiedi").click(); };
+      clic(".ind", () => { indovino = !indovino; disegna(); dici(indovino ? "Tocca il volto che pensi sia quello segreto" : msg); });
+      clic(".avanti", cambia);
+      clic(".chi button", i => {
+        if (indovino) return tenta(i);
+        fuori[t].has(i) ? fuori[t].delete(i) : fuori[t].add(i); disegna();
+      });
+      dici(`${msg} Turno: ${nome2(t)}`);
+    };
+    const scegli = p => passo(p, `Tocca al Giocatore ${p+1}. L’altro non guardi.`, () => {
+      scena(`<p class="segreto parola">Chi vuoi essere?</p>${volti(new Set(), "Scelgo ")}`);
+      clic(".chi button", i => {
+        segreto[p] = tutti[i];
+        if (p === 0 && due()) return scegli(1);
+        if (!due()) segreto[1] = rnd(tutti.filter(x => x !== segreto[0]));
+        passo(0, "Tocca al Giocatore 1", disegna);
+      });
+      dici(`${nome2(p)}: scegli il tuo personaggio`);
+    });
+    scegli(0);
+  }
+};
+
 // ===== ONLINE con PeerJS (fino a 6 dispositivi) =====
 // Chi crea la stanza tiene la lista delle azioni e la invia a tutti; ogni dispositivo la ripete
 // con lo stesso seme casuale, quindi ottiene lo stesso mazzo, le stesse carte e lo stesso turno.
 const PREFISSO = "salagiochi-", LIB = "https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js";
 const AIUTO = "La rete potrebbe bloccare il collegamento diretto. Provate la stessa Wi-Fi o un’altra rete.";
-const MASSIMO = {tris:2, dama:2, scacchi:2, impiccato:2, navale:2, ultima:6, blackjack:6, poker:6, nomi:6};
+const MASSIMO = {tris:2, dama:2, scacchi:2, impiccato:2, navale:2, ultima:6, blackjack:6, poker:6, nomi:6, forza4:2, memory:2, morra:2, wordle:2, chi:2};
 let peer = null, ospite = false, codice = "", io = 0, fatto = null, riproduco = false, scadenza = 0, riprova = 0;
 const linee_ = new Map(); // collegamento -> {posto, visto}
 const posti = [];         // chiavi dei giocatori, nell'ordine dei posti
@@ -1342,7 +1612,7 @@ const invito = typeof location !== "undefined" && new URLSearchParams(location.s
 if (/^[a-z]{6}$/.test(invito || "")) setTimeout(() => { el(".rete").open = true; el("#codice").value = invito; collega(invito, true); }, 0);
 
 // ===== Navigazione =====
-const ICONE = { ultima:"M7 3h10v18H7zM10 12l2-4 2 4-2 4z", blackjack:"M4 6l9-2 3 14-9 2zM14 5l6 2-3 12", poker:"M12 3c-8 7-9 9-7 12s6 1 6 0l-2 6h6l-2-6c0 1 4 3 6 0s1-5-7-12z", tris:"M9 3v18M15 3v18M3 9h18M3 15h18", impiccato:"M4 21h12M7 21V3h9v4M16 7a2 2 0 100 4 2 2 0 000-4zM16 11v6", dama:"M12 4a8 8 0 100 16 8 8 0 000-16zM12 8a4 4 0 100 8 4 4 0 000-8z", scacchi:"M7 21h10M9 21l1-9H8l1-4h2V6H9V4h2V2h2v2h2v2h-2v2h2l1 4h-2l1 9", nomi:"M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3", navale:"M3 15h18l-3 5H6zM8 15V9h8v6M12 9V4" };
+const ICONE = { forza4:"M4 4h16v16H4zM9 9h.1M15 9h.1M9 15h.1M15 15h.1", memory:"M4 4h7v16H4zM13 4h7v16h-7z", morra:"M7 7l10 10M17 7L7 17M5 19h.1M19 19h.1", wordle:"M3 9h5v6H3zM10 9h4v6h-4zM16 9h5v6h-5z", chi:"M12 3a9 9 0 100 18 9 9 0 000-18zM9 10h.1M15 10h.1M8 15q4 3 8 0", ultima:"M7 3h10v18H7zM10 12l2-4 2 4-2 4z", blackjack:"M4 6l9-2 3 14-9 2zM14 5l6 2-3 12", poker:"M12 3c-8 7-9 9-7 12s6 1 6 0l-2 6h6l-2-6c0 1 4 3 6 0s1-5-7-12z", tris:"M9 3v18M15 3v18M3 9h18M3 15h18", impiccato:"M4 21h12M7 21V3h9v4M16 7a2 2 0 100 4 2 2 0 000-4zM16 11v6", dama:"M12 4a8 8 0 100 16 8 8 0 000-16zM12 8a4 4 0 100 8 4 4 0 000-8z", scacchi:"M7 21h10M9 21l1-9H8l1-4h2V6H9V4h2V2h2v2h2v2h-2v2h2l1 4h-2l1 9", nomi:"M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3", navale:"M3 15h18l-3 5H6zM8 15V9h8v6M12 9V4" };
 function apri(nuovo) {
   id = nuovo; gen++; salva("sala-gioco", id);
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.g===id));
