@@ -103,6 +103,12 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .altrui.navale>:not(.mia){display:none}
 .mia{text-align:center;margin-top:10px}
 .mini-mare{display:grid;grid-template-columns:repeat(10,1fr);gap:2px}.mini-mare span{aspect-ratio:1;background:#2b6f8f;display:grid;place-items:center}.mini-mare .preso{background:#d9702b}
+#chat{position:fixed;right:8px;bottom:0;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));width:min(340px,calc(100% - 16px));background:var(--card);border:2px solid var(--muted);border-radius:12px 12px 0 0;z-index:5}
+#chat:not([open]){width:auto}
+#chat summary{font-weight:700;cursor:pointer}
+#messaggi{list-style:none;margin:8px 0;padding:0;height:min(220px,35vh);overflow-y:auto;overflow-wrap:anywhere}
+.scrivi{display:flex;gap:6px}.scrivi input{flex:1;min-width:0;font:inherit;padding:9px;border-radius:8px;border:1px solid var(--muted)}.scrivi .btn{width:auto}
+#chat:not([hidden])~footer{padding-bottom:70px}
 </style>
 </head>
 <body>
@@ -202,6 +208,11 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
 </div>
 </main>
 
+<details id="chat" hidden>
+  <summary>Chat <span id="nuovi"></span></summary>
+  <ul id="messaggi" aria-live="polite"></ul>
+  <div class="scrivi"><input id="testo" maxlength="200" aria-label="Scrivi un messaggio" placeholder="Scrivi…" autocomplete="off"><button class="btn" id="spedisci" type="button">Invia</button></div>
+</details>
 <footer>Sala giochi alla lavagna. Il punteggio resta salvato solo in questo browser.</footer>
 
 <script>
@@ -1174,6 +1185,7 @@ const punti_tris = () => el("#azzera").click();
 // Mostra a ciascuno solo le proprie carte o navi
 function velo() {
   if (!R) return;
+  el("#chat").hidden = false;
   const a = el("#area"), mio = R.g === "nomi" || tocca() === -1 || tocca() === io;
   a.querySelector(".mia")?.remove();
   a.classList.toggle("altrui", !mio && R.g !== "tris");
@@ -1183,6 +1195,32 @@ function velo() {
   document.querySelectorAll("#opz select:not(#pr), #extra, #gioco, #modo").forEach(x => x.disabled = ospite);
   info(`Stanza ${codice}. Sei il Giocatore ${io+1}. Collegati: ${R.collegati}.`);
 }
+// ===== Chat: chi crea la stanza riceve i messaggi e li inoltra a tutti =====
+let storia = [], nonLetti = 0;
+function mostra(m) {
+  const li = document.createElement("li"), chi = document.createElement("strong");
+  chi.textContent = (m.da === io ? "Tu" : `Giocatore ${m.da+1}`) + ": ";
+  li.append(chi, String(m.x)); // solo testo, mai HTML
+  el("#messaggi").append(li); el("#messaggi").scrollTop = 1e6;
+  if (!el("#chat").open && m.da !== io) el("#nuovi").textContent = `(${++nonLetti} nuovi)`;
+}
+function pubblica(da, x) {
+  const m = {t:"chat", da, x:x.slice(0,200)};
+  storia.push(m); if (storia.length > 50) storia.shift();
+  linee_.forEach((d,c) => d.posto !== undefined && manda(c, m)); mostra(m);
+}
+function scrivi() {
+  const x = el("#testo").value.trim();
+  if (!x || !peer) return;
+  if (!ospite) pubblica(0, x);
+  else if ([...linee_.keys()].some(c => c.open)) linee_.forEach((d,c) => manda(c, {t:"chat", x}));
+  else return; // scollegato: il testo resta nel campo
+  el("#testo").value = "";
+}
+el("#spedisci").onclick = scrivi;
+el("#testo").onkeydown = e => { if (e.key === "Enter") scrivi(); };
+el("#chat").ontoggle = () => { if (el("#chat").open) { nonLetti = 0; el("#nuovi").textContent = ""; el("#messaggi").scrollTop = 1e6; } };
+
 // Solo chi ha creato la stanza: nuova sessione di gioco
 function sessione(g) {
   const o = {};
@@ -1202,14 +1240,19 @@ const proponi = a => ospite ? linee_.forEach((d,c) => manda(c, {t:"azione", e:R.
 function ricevi(c, testo) {
   let m; try { m = JSON.parse(testo); } catch (e) { return; }
   const d = linee_.get(c); if (!d) return; d.visto = Date.now();
+  if (m.t === "chat" && typeof m.x === "string") {
+    if (ospite) mostra(m); else if (d.posto !== undefined) pubblica(d.posto, m.x);
+    return;
+  }
+  if (m.t === "storia" && ospite && Array.isArray(m.l)) { el("#messaggi").innerHTML = ""; m.l.forEach(mostra); return; }
   if (!ospite) {
     if (m.t === "ciao" && typeof m.k === "string") {
       let p = posti.indexOf(m.k); const nuovo = p < 0;
       if (nuovo) { if (posti.length >= 6) return manda(c, {t:"pieno"}); p = posti.push(m.k) - 1; }
-      d.posto = p; manda(c, {t:"tu", io:p});
+      d.posto = p; manda(c, {t:"tu", io:p}); manda(c, {t:"storia", l:storia});
       if (nuovo) sessione(R.g); else { R.collegati = linee_.size+1; diffondi(); velo(); }
     } else if (m.t === "azione" && m.e === R.e && d.posto) accetta(m.a, d.posto);
-  } else if (m.t === "tu") io = m.io;
+  } else if (m.t === "tu") { io = m.io; d.accolto = true; velo(); }
   else if (m.t === "stato" && Object.hasOwn(MASSIMO, m.s?.g) && Array.isArray(m.s.l)) { R = m.s; allinea(); }
   else if (m.t === "pieno") { esci(); info("Stanza piena: ci sono già 6 giocatori."); }
 }
@@ -1229,6 +1272,7 @@ function perso(c) {
 }
 setInterval(() => linee_.forEach((d,c) => {
   manda(c, {t:"ping"});
+  if (ospite && !d.accolto) manda(c, {t:"ciao", k:chiave});
   if (Date.now() - d.visto > 15000) { c.close(); perso(c); }
 }), 3000);
 function chiama() {
@@ -1261,6 +1305,7 @@ async function collega(c, comeOspite) {
 function esci() {
   clearTimeout(riprova); clearTimeout(scadenza);
   const p = peer; peer = null; R = null; fatto = null; codice = ""; linee_.clear(); posti.length = 0;
+  storia = []; el("#messaggi").innerHTML = ""; el("#chat").hidden = true;
   if (p) { p.destroy(); apri(id); info("Sei uscito dalla stanza."); }
 }
 el("#crea").onclick = () => collega([...Array(6)].map(() => "abcdefghmnprstuvz"[Math.floor(Math.random()*17)]).join(""), false);
