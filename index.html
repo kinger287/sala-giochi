@@ -114,6 +114,28 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .mem{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px}.mem svg{width:100%;height:100%;display:block}.mem button{aspect-ratio:1;min-width:0;padding:1px;overflow:hidden;line-height:1;font-size:clamp(1.1rem,calc(28vw / var(--n)),2.4rem);border-radius:8px;border:0;background:#fff;color:#17272b;cursor:pointer}.mem .presa-m{opacity:.45}
 .wr{display:flex;justify-content:center;gap:4px;margin:4px}.wr span{width:40px;height:40px;display:grid;place-items:center;font-weight:700;border-radius:6px;color:#fff}.wr .v{background:#23814a}.wr .y{background:#b88a00}.wr .g{background:#666}
 .chi{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.chi button{background:#fff;color:#17272b;border:0;border-radius:6px;padding:2px;font-size:.75rem}.chi svg{width:100%;display:block}.chi .fuori{opacity:.2}.chi.solo{display:block;width:90px;margin:auto;background:#fff;border-radius:8px}
+.sud{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:1px}.sud input,.cru input{width:100%;min-width:0;aspect-ratio:1;text-align:center;font:600 1.1rem system-ui;padding:0;border:0;background:#fff;color:#1550a0;text-transform:uppercase}
+.sud input[readonly]{background:#dfe6e2;color:#111}.sud input:nth-child(3n):not(:nth-child(9n)){margin-right:3px}.sud input:nth-child(n+19):nth-child(-n+27),.sud input:nth-child(n+46):nth-child(-n+54){margin-bottom:3px}
+.cru{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px}.cru input{font-size:clamp(.7rem,calc(34vw / var(--n)),1.1rem)!important}.cru.chiuso{background:#111;border:2px solid #111;gap:1px}.cru.chiuso i{background:#111;aspect-ratio:1}.cru label{position:relative}.cru small{position:absolute;left:2px;top:0;color:#333;font-size:.6rem}
+.campo-m{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px}.campo-m button{aspect-ratio:1;padding:0;border:0;background:#8fb8a8;font-weight:700;color:#17272b}.campo-m .su{background:#f4f6ee}
+.cru .parola-attiva input{background:#fff1b8}.cru input:focus{background:#ffd95a}.cru input.ok{background:#bfe8c8}.cru input.no{background:#f6b8b8}
+p.def-attiva{background:#ffd95a;color:#17272b;border-radius:6px;padding:2px 6px;font-weight:700}p[data-w]{cursor:pointer}
+.tastiera{margin:8px 0}.tastiera div{display:flex;justify-content:center;gap:4px;margin-top:6px}
+.tastiera button{flex:1;max-width:10%;min-width:0;font:600 1.15rem system-ui;padding:12px 0;border:0;border-radius:6px;background:#f4f6ee;color:#17272b;box-shadow:0 2px 0 #0006;touch-action:manipulation}
+.tastiera button[aria-label="Cancella"]{max-width:15%;flex:1.5;background:#c5cfcc}
+.def-ora{text-align:center;font-weight:700;color:var(--x);margin:0}
+.mie textarea{width:100%;font:inherit;border-radius:8px;padding:8px}.mie label{display:block;margin-top:8px}.mie input{max-width:100%}.mie summary{cursor:pointer;font-weight:600}
+.crono-cr{text-align:center;font:700 1.5rem system-ui;font-variant-numeric:tabular-nums;margin:0 0 8px}
+.sud{gap:1px!important;background:#111;border:4px solid #111}
+.sud input{margin:0!important;border-radius:0}.sud input.alt{background:#e4eefc}.sud input[readonly]{background:#d5dcd8}.sud input.alt[readonly]{background:#b9c6d6}
+.sud input.dx{border-right:4px solid #111}.sud input.giu{border-bottom:4px solid #111}
+.sud input.ok{background:#bfe8c8}.sud input.no{background:#f6b8b8}
+.riga-mm{display:grid;grid-template-columns:1fr auto auto;align-items:center;column-gap:18px;padding:6px 0;border-bottom:1px solid #f4f6ee44}
+.chi-mm{font-size:.85rem;overflow-wrap:anywhere}
+.esito-mm{min-width:5.6em;padding:4px 6px;border-radius:8px;background:#b98552;color:#111;text-align:center;font-size:.8rem;letter-spacing:2px;white-space:nowrap}
+@media(max-width:480px){.riga-mm{column-gap:8px;font-size:.85rem}.esito-mm{letter-spacing:0}}
+#menu{margin-bottom:16px}#menu>summary{list-style:none;cursor:pointer;font-weight:700;font-size:1.1rem;text-align:center;background:var(--slate);color:var(--chalk);border-radius:10px;padding:12px}
+#menu>summary::-webkit-details-marker{display:none}#menu nav{margin:8px 0 0}
 </style>
 </head>
 <body>
@@ -125,11 +147,11 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
     <path d="M12 12l8 8m0-8l-8 8M44 44l8 8m0-8l-8 8" stroke="#ffd95a" stroke-width="4" stroke-linecap="round"/>
     <circle cx="33" cy="33" r="5" fill="none" stroke="#ff9fb4" stroke-width="4"/>
   </svg>
-  <div><h1>Sala giochi alla lavagna</h1><p>Quattordici giochi per l’intervallo.</p></div>
+  <div><h1>Sala giochi alla lavagna</h1><p>Ventuno giochi per l’intervallo.</p></div>
 </header>
 
 <main>
-<nav aria-label="Scegli il gioco"></nav>
+<details id="menu"><summary>🎲 <span id="attuale">Scegli il gioco</span> ▾</summary><nav aria-label="Scegli il gioco"></nav></details>
 <details class="rete"><summary>Online (fino a 6 dispositivi)</summary>
   <button class="btn" id="crea" type="button">Crea una stanza</button>
   <input id="codice" maxlength="6" aria-label="Codice della stanza" placeholder="codice" autocomplete="off">
@@ -1407,12 +1429,438 @@ G.chi = { nome:"Indovina chi", ...DUE, opz:AVV,
   }
 };
 
+// ===== Altri sette giochi =====
+const q = s => el("#area").querySelector(s), qq = s => [...el("#area").querySelectorAll(s)];
+const scala = (n) => [...Array(n).keys()];
+
+// --- Sudoku (singolo) ---
+// Conta le soluzioni (fino a 2): serve a garantire che ce ne sia una sola
+function soluzioni(g) {
+  let meglio = -1, scelte;
+  for (let i = 0; i < 81; i++) if (!g[i]) {
+    const r = i/9|0, c = i%9, usati = new Set();
+    for (let k = 0; k < 9; k++) usati.add(g[r*9+k]).add(g[k*9+c]).add(g[(r-r%3+(k/3|0))*9 + c-c%3+k%3]);
+    const v = [1,2,3,4,5,6,7,8,9].filter(x => !usati.has(x));
+    if (meglio < 0 || v.length < scelte.length) { meglio = i; scelte = v; if (v.length < 2) break; }
+  }
+  if (meglio < 0) return 1;
+  let n = 0;
+  for (const x of scelte) { g[meglio] = x; n += soluzioni(g); if (n > 1) break; }
+  g[meglio] = 0; return n;
+}
+G.sudoku = { nome:"Sudoku", voci:["Risolti"], opz:scelta("diff","Difficoltà",[["35","Facile"],["45","Medio"],["53","Difficile"]]),
+  regole:["Riempi la griglia: ogni riga, colonna e riquadro 3×3 contiene i numeri da 1 a 9.","Verifica colora di verde i numeri giusti e di rosso quelli sbagliati.","Online sfidi fino a 4 persone sullo stesso schema: vince chi finisce per primo."], consiglio:"Parti dalle righe e dai riquadri più pieni.",
+  nuovo() {
+    this.tocca = -1;
+    const ord = () => mescola([0,1,2]).flatMap(b => mescola([0,1,2]).map(x => b*3+x));
+    const R_ = ord(), C_ = ord(), num = mescola(scala(9).map(i => i+1)), t0 = Date.now();
+    const sol = scala(81).map(i => { const r = R_[i/9|0], c = C_[i%9]; return num[(3*(r%3)+(r/3|0)+c)%9]; });
+    const dati = sol.slice(); let tolte = 0;
+    for (const i of mescola(scala(81))) {
+      if (tolte >= +el("#diff").value) break;
+      const x = dati[i]; dati[i] = 0;
+      if (soluzioni(dati) === 1) tolte++; else dati[i] = x;
+    }
+    let finito = false, deciso = false;
+    this.voci = R ? [...Array(R.n)].map((x,i) => `Giocatore ${i+1}`) : ["Risolti"]; mostraPunti();
+    this.consegna = s => { if (deciso) return; deciso = finito = true; segna(s); dici(s === io ? "Hai vinto la sfida!" : `Ha finito per primo il Giocatore ${s+1}`); };
+    el("#area").innerHTML = `<p class="crono-cr" role="timer" aria-label="Tempo trascorso">⏱ 00:00</p><div class="sud">${scala(81).map(i => { const r = i/9|0, c = i%9;
+      const cl = [c === 2 || c === 5 ? "dx" : "", r === 2 || r === 5 ? "giu" : "", ((r/3|0)+(c/3|0))%2 ? "alt" : ""].join(" ");
+      return `<input class="${cl}" inputmode="numeric" maxlength="1" aria-label="Riga ${r+1} colonna ${c+1}" ${dati[i] ? `value="${dati[i]}" readonly` : ""}>`; }).join("")}</div><div class="mosse"><button class="btn primario verifica" type="button" data-locale="1">Verifica</button></div>`;
+    const f = qq(".sud input");
+    const tempo = () => { const s = Math.floor((Date.now()-t0)/1000); return `${String(s/60|0).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`; };
+    const scorri = () => { const c = q(".crono-cr"); if (!c || finito) return; c.textContent = `⏱ ${tempo()}`; dopo(scorri, 1000); };
+    dopo(scorri, 1000);
+    const vinto = () => {
+      if (finito || !f.every((x,i) => +x.value === sol[i])) return false;
+      finito = true; q(".crono-cr").textContent = `⏱ ${tempo()}`; dici(`Risolto in ${tempo()}!`);
+      R ? proponi({w:[1]}) : segna(0); return true;
+    };
+    dici("Completa la griglia");
+    q(".sud").oninput = e => {
+      const x = e.target; if (!/^[1-9]$/.test(x.value)) x.value = "";
+      x.classList.remove("ok","no");
+      if (!vinto() && !finito && f.every(y => y.value)) dici("Griglia piena: c’è qualche errore. Premi Verifica.");
+    };
+    q(".verifica").onclick = () => {
+      let giusti = 0, sbagliati = 0;
+      f.forEach((x,i) => { if (x.readOnly || !x.value) return; const ok = +x.value === sol[i]; ok ? giusti++ : sbagliati++; x.classList.toggle("ok", ok); x.classList.toggle("no", !ok); });
+      if (!vinto() && !finito) dici(giusti + sbagliati ? `Giusti: ${giusti}. Sbagliati: ${sbagliati}.` : "Non hai ancora inserito numeri");
+    };
+  }
+};
+
+// --- Cruciverba (singolo o sfida online) ---
+const VOCI_CR = "MARE:Distesa di acqua salata|SOLE:Stella del giorno|LUNA:Satellite della Terra|CANE:Amico che abbaia|GATTO:Fa le fusa|ROMA:Capitale d’Italia|PANE:Lo sforna il fornaio|LIBRO:Ha pagine da sfogliare|FIORE:Sboccia in primavera|TRENO:Corre sui binari|NEVE:Cade bianca d’inverno|PORTA:Si apre per entrare|LATTE:Lo dà la mucca|ALBERO:Ha tronco e rami|SCUOLA:Ci vanno gli alunni|PIZZA:Margherita o marinara|ISOLA:Terra circondata dal mare|MONTE:Il Bianco è il più alto delle Alpi|FIUME:Il Po è un grande…|VENTO:Gonfia le vele|NOTTE:Il contrario del giorno|SEDIA:Ci si siede|TAVOLO:Ci si mangia sopra|OROLOGIO:Segna le ore|CHIAVE:Apre la serratura|PENNA:Serve per scrivere|AEREO:Vola con le ali|NAVE:Solca i mari|STELLA:Brilla di notte|CUORE:Pompa il sangue|PESCE:Nuota con le pinne|LEONE:Re della foresta|MELA:Frutto di Biancaneve|UOVO:Lo depone la gallina|ORSO:Va in letargo|REMO:Muove la barca|ERBA:Cresce nel prato|AMICO:Compagno fidato|OCCHIO:Serve per vedere|ESTATE:Stagione delle vacanze|ACQUA:Si beve quando si ha sete|AGO:Ha la cruna|ALA:L’uccello ne ha due|ALBA:Sorge il sole|ALTALENA:Va avanti e indietro al parco|ANCORA:Tiene ferma la nave|ANELLO:Si porta al dito|APE:Produce il miele|ARANCIA:Agrume da spremuta|ARCO:Scaglia le frecce|ARIA:La respiriamo|ASINO:Raglia|AUTUNNO:Cadono le foglie|BALENA:Gigante del mare|BANANA:Frutto giallo e curvo|BARBA:Cresce sul mento|BICI:Ha due ruote e i pedali|BOCCA:Serve per parlare|BOSCO:Pieno di alberi|BRACCIO:Va dalla spalla alla mano|BURRO:Si ricava dalla panna|CAFFE:Si beve in tazzina|CALCIO:Sport con il pallone ai piedi|CAMINO:Ci si accende il fuoco|CAMMELLO:Ha due gobbe|CAMPANA:Suona dal campanile|CANDELA:Ha uno stoppino|CAPRA:Bela e ha le corna|CAROTA:Ortaggio amato dai conigli|CARTA:Si ricava dagli alberi|CASA:Dove si abita|CASTELLO:Ci vivevano i re|CAVALLO:Nitrisce|CERVO:Ha grandi corna ramificate|CESTO:Contenitore di vimini|CIELO:Sta sopra di noi|CIGNO:Uccello dal collo lungo e bianco|CILIEGIA:Piccolo frutto rosso col nocciolo|CINEMA:Sala con il grande schermo|CIPOLLA:Fa piangere chi la taglia|COLLINA:Più bassa di una montagna|COLTELLO:Serve per tagliare|CONIGLIO:Ha le orecchie lunghe|CORDA:Ci si salta|CORONA:La porta il re|CUCINA:Stanza dei fornelli|CUSCINO:Ci si appoggia la testa|DADO:Ha sei facce|DELFINO:Mammifero marino giocherellone|DENTE:Lo cura il dentista|DESERTO:Sabbia a perdita d’occhio|DIAMANTE:Pietra durissima e preziosa|DITO:La mano ne ha cinque|DOCCIA:Ci si lava in piedi|DRAGO:Sputa fuoco nelle fiabe|ELEFANTE:Ha la proboscide|ELICA:Gira su navi e aerei|FARFALLA:Era un bruco|FARINA:Si ottiene macinando il grano|FARO:Guida le navi di notte|FATA:Ha la bacchetta magica|FESTA:Si fa per il compleanno|FINESTRA:Ha vetri e persiane|FOCA:Nuota tra i ghiacci|FOGLIA:Verde sui rami|FORBICI:Tagliano la carta|FORCHETTA:Ha i rebbi|FORMAGGIO:Il parmigiano lo è|FORMICA:Piccolo insetto laborioso|FORNO:Ci si cuoce la torta|FRAGOLA:Frutto rosso coi semini fuori|FRECCIA:La lancia l’arciere|FULMINE:Precede il tuono|FUNGO:Ha cappello e gambo|FUOCO:Brucia e scalda|GALLO:Canta all’alba|GELATO:Si lecca d’estate|GHIACCIO:Acqua solida|GIACCA:Si indossa sulla camicia|GIARDINO:Ha prato e fiori|GIRAFFA:Ha il collo lunghissimo|GIOCO:Ci si diverte facendolo|GNOMO:Piccolo abitante del bosco|GOMMA:Cancella la matita|GRANO:Spiga dorata|GROTTA:Cavità nella roccia|GUANTO:Copre la mano|GUFO:Rapace notturno|IMBUTO:Serve per travasare|INVERNO:La stagione più fredda|LAGO:Quello di Garda è il più grande d’Italia|LAMPADA:Fa luce sul comodino|LANA:La dà la pecora|LEGNO:Lo lavora il falegname|LEPRE:Corre più del coniglio|LETTO:Ci si dorme|LIMONE:Agrume giallo e aspro|LINGUA:Assapora i cibi|LUCE:Si accende con l’interruttore|LUMACA:Porta la casa sulla schiena|LUPO:Ulula|MAESTRA:Insegna alle elementari|MAGLIA:Si indossa sul busto|MAGO:Fa incantesimi|MANO:Ha il palmo|MAPPA:Indica il tesoro|MARTELLO:Batte i chiodi|MASCHERA:Si mette a Carnevale|MATITA:Si tempera|MEDICO:Cura i malati|MIELE:Dolce delle api|MONETA:Ha testa e croce|MOSCA:Insetto fastidioso che ronza|MUCCA:Muggisce|MULINO:Macina il grano|MURO:Divide due stanze|MUSEO:Ci si ammirano opere d’arte|NASO:Sente gli odori|NIDO:Casa degli uccelli|NONNO:Padre del papà|NUVOLA:Porta la pioggia|OCA:Starnazza|OLIO:Si spreme dalle olive|OMBRA:Ci segue quando c’è il sole|OMBRELLO:Ripara dalla pioggia|ONDA:La cavalca il surfista|ORO:Metallo giallo prezioso|PALLA:È rotonda e rimbalza|PALMA:Albero da datteri|PANDA:Mangia bambù|PAPERA:Fa qua qua|PARCO:Area verde in città|PASTA:Si scola al dente|PATATA:Si può fare fritta|PECORA:Bela nel gregge|PENTOLA:Ci si fa bollire l’acqua|PERA:Frutto a campana|PIANETA:Marte lo è|PIANO:Strumento con tasti bianchi e neri|PIEDE:Calza la scarpa|PINO:Albero sempreverde con le pigne|PIRATA:Cerca tesori in mare|PIUMA:Leggera sull’uccello|PIOGGIA:Cade dalle nuvole|PONTE:Attraversa il fiume|POZZO:Ci si attinge l’acqua|PRATO:Distesa d’erba|RAGNO:Tesse la tela|RANA:Gracida nello stagno|RAZZO:Parte verso lo spazio|RETE:La gonfia il gol|RICCIO:Ha gli aculei|RISO:Base del risotto|ROSA:Fiore con le spine|RUOTA:Gira sotto il carro|SABBIA:Sta sulla spiaggia|SALE:Rende sapida la minestra|SAPONE:Fa le bolle|SASSO:Piccola pietra|SCALA:Ha i gradini|SCARPA:Ha suola e lacci|SCIARPA:Scalda il collo|SCIMMIA:Si arrampica e mangia banane|SERPENTE:Striscia|SETE:Si spegne bevendo|SOGNO:Si fa dormendo|SPADA:Arma del cavaliere|SPECCHIO:Riflette l’immagine|SPIAGGIA:Ci si prende il sole|SQUALO:Pesce dalla pinna temuta|STRADA:Ci passano le auto|TAMBURO:Si suona con le bacchette|TAPPETO:Si stende sul pavimento|TAZZA:Contiene il latte a colazione|TEATRO:Ha palco e sipario|TENDA:Si monta in campeggio|TETTO:Copre la casa|TIGRE:Felino a strisce|TOPO:Ama il formaggio|TORRE:Quella di Pisa pende|TORTA:Ha le candeline|TROMBA:Strumento a fiato squillante|TUONO:Rombo del temporale|UCCELLO:Ha piume e becco|UVA:Ci si fa il vino|VALIGIA:Si prepara per partire|VALLE:Sta tra due monti|VASO:Ci si mettono i fiori|VELA:Spinge la barca col vento|VIOLINO:Si suona con l’archetto|VOLPE:Animale furbo|VULCANO:L’Etna lo è|ZAINO:Si porta sulle spalle|ZEBRA:È a strisce bianche e nere|ZUCCA:Simbolo di Halloween|ZUCCHERO:Addolcisce il caffè|ABETE:Albero di Natale|ACETO:Condisce l’insalata con l’olio|AGLIO:Tiene lontani i vampiri|AGNELLO:Il piccolo della pecora|AIUOLA:Piccolo spazio con fiori|ALLORO:Corona il laureato|AMACA:Ci si dondola tra due alberi|ANATRA:Sguazza nello stagno|ANTENNA:Riceve il segnale TV|ARAGOSTA:Crostaceo pregiato|ARANCIO:Colore tra rosso e giallo|ARMADIO:Contiene i vestiti|ASCIA:Taglia la legna|ASTUCCIO:Custodisce le penne|ATLANTE:Raccolta di carte geografiche|AUTOBUS:Si aspetta alla fermata|AVVOCATO:Difende in tribunale|BACIO:Si dà con le labbra|BAFFI:Stanno sotto il naso|BAGNO:Stanza con la vasca|BALCONE:Sporge dalla facciata|BAMBOLA:Giocattolo da cullare|BANDIERA:Sventola sull’asta|BARILE:Grossa botte|BASILICO:Profuma il pesto|BECCO:Lo usa l’uccello per mangiare|BIBITA:Si beve fresca|BILANCIA:Serve per pesare|BISCOTTO:Si inzuppa nel latte|BORSA:Si porta a braccio|BOTTIGLIA:Ha il collo e il tappo|BOTTONE:Entra nell’asola|BRODO:Ci si cuociono i tortellini|BUFALA:Dà il latte per la mozzarella|BUSTA:Contiene la lettera|CACTUS:Pianta piena di spine|CALAMITA:Attira il ferro|CALZINO:Si infila prima della scarpa|CAMICIA:Ha colletto e polsini|CAMION:Trasporta merci su strada|CANGURO:Salta e ha il marsupio|CANNUCCIA:Serve per sorseggiare|CAPPELLO:Si mette in testa|CARAMELLA:Dolcetto da scartare|CARCIOFO:Ortaggio con le foglie spinose|CASCO:Protegge la testa in moto|CASTORO:Costruisce dighe|CATENA:Fatta di anelli|CAVOLO:Verdura a palla|CERCHIO:Figura senza angoli|CHIESA:Ha il campanile|CHIODO:Si pianta nel muro|CHITARRA:Ha sei corde|CICALA:Frinisce d’estate|CIOTOLA:Ci mangia il gatto|COCCO:Frutto della palma|COMETA:Astro con la coda|COMPASSO:Disegna cerchi|CONCHIGLIA:Si raccoglie in riva al mare|CORVO:Uccello nero che gracchia|COSTUME:Si indossa in spiaggia|CRAVATTA:Si annoda al collo|CUCCHIAIO:Serve per la minestra|CUGINO:Figlio dello zio|DENARO:Serve per comprare|DIARIO:Ci si scrivono i segreti|DIVANO:Comodo sedile del salotto|DOTTORE:Lo si chiama quando si sta male|DUNA:Collina di sabbia|EDERA:Si arrampica sui muri|ELMO:Protegge il cavaliere|ERMELLINO:Ha la pelliccia bianca d’inverno|FAGIANO:Uccello dalla lunga coda|FALCO:Rapace velocissimo|FANTASMA:Appare nei castelli|FARMACIA:Vende medicine|FAZZOLETTO:Serve per il naso|FEBBRE:Fa salire il termometro|FEGATO:Organo sotto le costole a destra|FIAMMA:Danza sulla candela|FICO:Frutto dolce di fine estate|FIENO:Erba secca per il bestiame|FIOCCO:Nodo decorativo|FLAUTO:Strumento a fiato sottile|FOGLIO:Ci si scrive sopra|FONTANA:Zampilla in piazza|FORESTA:Bosco molto grande|FOSSATO:Circonda il castello|FRATELLO:Figlio degli stessi genitori|FRITTATA:Si fa rompendo le uova|FRUSTA:Monta gli albumi|FUMO:Esce dal comignolo|GABBIANO:Uccello di mare|GAMBERO:Cammina all’indietro|GAROFANO:Fiore da occhiello|GAZZELLA:Corre nella savana|GELSO:Le sue foglie nutrono il baco|GERANIO:Fiore da balcone|GHIANDA:Frutto della quercia|GHIRO:Dorme moltissimo|GIGLIO:Simbolo di Firenze|GINOCCHIO:Piega la gamba|GIOIELLO:Sta nello scrigno|GIORNALE:Si compra in edicola|GIRASOLE:Segue la luce|GOMITO:Piega il braccio|GONNA:Si indossa in vita|GRANCHIO:Ha le chele|GRILLO:Canta nelle sere d’estate|GRONDAIA:Raccoglie l’acqua del tetto|INCHIOSTRO:Sta nella penna|INSALATA:Si condisce in ciotola|ISTRICE:Ha lunghi aculei|LADRO:Ruba|LAMPONE:Frutto di bosco rosso|LANTERNA:Lume da portare a mano|LAVAGNA:Ci si scrive col gesso|LEGGENDA:Racconto tra storia e fantasia|LENZUOLO:Copre il materasso|LUCCIOLA:Si illumina di notte|MAIALE:Grugnisce|MANDARINO:Agrume facile da sbucciare|MANTELLO:Lo porta il supereroe|MARMO:Si cava a Carrara|MELONE:Si mangia col prosciutto|MERLO:Ha il becco giallo|MIMOSA:Si regala l’8 marzo|MINIERA:Vi si estraggono i minerali|MIRTILLO:Piccolo frutto blu|NEBBIA:Riduce la visibilità|NIPOTE:Lo è per i nonni|NOCE:Ha il guscio duro|OASI:Verde in mezzo al deserto|OCEANO:L’Atlantico lo è|ORCHIDEA:Fiore elegante ed esotico|ORECCHIO:Serve per sentire|OSTRICA:Può contenere una perla|PADELLA:Ci si frigge|PAGLIACCIO:Fa ridere al circo|PALAZZO:Grande edificio|PANCHINA:Si trova nei giardini|PANINO:Spuntino farcito|PAPAVERO:Fiore rosso tra il grano|PARACADUTE:Si apre in volo|PATTINI:Hanno rotelle o lame|PAVONE:Fa la ruota|PENNELLO:Lo usa il pittore|PEPE:Spezia in grani|PEPERONE:Giallo, rosso o verde|PETTINE:Ordina i capelli|PIGIAMA:Si indossa per dormire|PINGUINO:Uccello che non vola e ama il freddo|PIRAMIDE:Tomba dei faraoni|PISELLO:Sta nel baccello|POLPO:Ha otto tentacoli|POMODORO:Si usa per il sugo|PORTIERE:Para i tiri|PRUGNA:Secca si mangia d’inverno|QUADERNO:Ha le pagine a righe|QUADRO:Si appende alla parete|QUERCIA:Albero robusto e longevo|RADICE:Tiene la pianta nel terreno|RAMARRO:Grossa lucertola verde|RAMO:Parte dal tronco|REGALO:Si scarta con gioia|RONDINE:Annuncia la primavera|RUBINO:Gemma rossa|SALMONE:Risale i fiumi|SCOIATTOLO:Nasconde le nocciole|SCOPA:Spazza il pavimento|SCRIGNO:Custodisce il tesoro|SEDANO:Si usa nel soffritto|SEMAFORO:Ha tre colori|SIRENA:Metà donna e metà pesce|SPUGNA:Assorbe l’acqua|STIVALE:L’Italia ne ha la forma|STRUZZO:Grande uccello che corre|SUSINA:Frutto simile alla prugna|TACCHINO:Si fa ripieno a Natale|TALPA:Scava gallerie|TARTARUGA:Va piano e ha il guscio|TASTIERA:Ci si digita|TELEFONO:Serve per chiamare|TEMPESTA:Mare e cielo in furia|TIMONE:Dirige la barca|TRAMONTO:Il sole che cala|TRATTORE:Lavora i campi|TRIFOGLIO:Se ne ha quattro porta fortuna|TROTA:Pesce d’acqua dolce|TULIPANO:Fiore simbolo dell’Olanda|UNGHIA:Si taglia con le forbicine|VAGONE:Carrozza del treno|VASCA:Ci si fa il bagno|VENTAGLIO:Fa fresco agitandolo|VETRO:Di cui sono fatte le finestre|VIGNA:Ci crescono le viti|VIOLA:Fiore e colore|VONGOLA:Condisce gli spaghetti|ZAFFERANO:Colora il risotto di giallo|ZAMPOGNA:Si sente a Natale|ZANZARA:Punge d’estate|ZATTERA:Barca di tronchi|ZIO:Fratello del papà|ZOCCOLO:Il cavallo ne ha quattro|ACCIUGA:Piccolo pesce sotto sale|ALBICOCCA:Frutto arancione col nocciolo|ALVEARE:Casa delle api|AMBRA:Resina fossile|ANANAS:Frutto col ciuffo|ANGURIA:Grossa, verde fuori e rossa dentro|ARMONICA:Si suona soffiando e scorrendola|ARPA:Strumento a corde pizzicate|ASTRONAVE:Viaggia tra i pianeti|AVVOLTOIO:Si nutre di carcasse|BACCHETTA:La agita il direttore d’orchestra|BADILE:Serve per spalare|BAOBAB:Albero africano dal tronco enorme|BARATTOLO:Contiene la marmellata|BARBIERE:Rade e taglia|BASCO:Berretto piatto e rotondo|BIBLIOTECA:Vi si prendono libri in prestito|BIGLIA:Pallina di vetro|BINOCOLO:Avvicina le cose lontane|BISONTE:Grande bovino americano|BOA:Serpente stritolatore|BOMBOLA:Contiene il gas|BRACIERE:Contiene la brace|BRIOCHE:Si mangia con il cappuccino|BUSSOLA:Indica il nord|CALAMARO:Si friggono i suoi anelli|CALENDARIO:Mostra giorni e mesi|CAMOSCIO:Salta tra le rocce alpine|CANARINO:Uccellino giallo canterino|CANOA:Si spinge con la pagaia|CAPPERO:Bocciolo sotto sale|CARILLON:Scatola che suona|CASTAGNA:Si arrostisce in autunno|CAVIALE:Uova di storione|CENTAURO:Metà uomo e metà cavallo|CERNIERA:Chiude la giacca|CETRIOLO:Ortaggio verde e allungato|CHIOCCIOLA:Sta nell’indirizzo email|CICOGNA:Porta i neonati nelle favole|CILINDRO:Cappello del prestigiatore|CINGHIALE:Maiale selvatico|CIVETTA:Rapace sacro ad Atena|CLESSIDRA:Misura il tempo con la sabbia|COCCINELLA:Rossa a puntini neri|COLIBRI:Uccellino che vola da fermo|CORALLO:Forma le barriere nel mare|CORNICE:Racchiude un quadro|COTONE:Fibra bianca e soffice|CRATERE:Bocca del vulcano|CRICETO:Corre sulla ruota|CRISTALLO:Vetro pregiato|DATTERO:Frutto dolce del deserto|DIGA:Trattiene l’acqua del fiume|DINOSAURO:Rettile estinto|ECLISSI:Oscura il Sole o la Luna|EDICOLA:Vende quotidiani|ERBORISTA:Vende piante curative|FALENA:Farfalla notturna|FANALE:Fa luce davanti all’auto|FELCE:Pianta senza fiori con foglie a fronda|FENICE:Risorge dalle ceneri|FERMAGLIO:Tiene uniti i fogli|FIONDA:Lancia sassolini con un elastico|FIORDO:Insenatura norvegese|FOCOLARE:Simbolo di casa accogliente|FUCSIA:Rosa acceso|FUNIVIA:Sale in montagna appesa a un cavo|GALASSIA:Insieme di miliardi di stelle|GAZEBO:Padiglione da giardino|GEYSER:Getto d’acqua calda dal suolo|GHEPARDO:Il più veloce sulla terra|GIACINTO:Fiore profumato da bulbo|GIOSTRA:Gira al luna park|GONDOLA:Barca veneziana|GORILLA:Grande scimmia africana|GRAMMOFONO:Suonava i vecchi dischi|GRATTUGIA:Riduce il formaggio in scaglie|IGLOO:Casa di ghiaccio|IGUANA:Lucertola tropicale|IPPOPOTAMO:Passa il giorno in acqua|KOALA:Mangia eucalipto|LABIRINTO:È facile perdercisi|LAGUNA:Venezia ne ha una|LAMA:Parente andino del cammello|LAVANDA:Profuma di viola i campi|LENTE:Ingrandisce|LIANA:Ci si dondola Tarzan|LIBELLULA:Insetto dalle ali trasparenti|LINCE:Ha i ciuffi sulle orecchie|LOCOMOTIVA:Traina i vagoni|LONTRA:Nuota nei fiumi e ama giocare|MANDOLINO:Strumento tipico napoletano|MANDORLA:Si trova nel torrone|MANGUSTA:Affronta i serpenti|MARIONETTA:Si muove con i fili|MARMOTTA:Fischia in montagna|MATTONE:Serve per costruire muri|MEDUSA:Può urticare i bagnanti|MERIDIANA:Orologio solare|METEORA:Stella cadente|MOLLETTA:Regge i panni stesi|MOSAICO:Fatto di tessere|MUGHETTO:Fiore a campanellini bianchi|MURENA:Vive nelle tane tra gli scogli|NARCISO:Si innamorò di se stesso|NINFEA:Fiore che galleggia|OBLO:Finestra rotonda della nave|OLIVO:Albero della pace|ORIGAMI:Arte di piegare la carta|PAGAIA:Spinge la canoa|PAGODA:Tempio orientale a più tetti|PANTERA:Felino nero|PAPPAGALLO:Ripete le parole|PARAVENTO:Divide uno spazio|PASSERO:Piccolo uccello di città|PELLICANO:Ha una sacca sotto il becco|PENDOLO:Oscilla nell’orologio|PERGAMENA:Antico foglio di pelle|PETALO:Parte colorata del fiore|PINNA:La usa il pesce per nuotare|PISTACCHIO:Seme verde da gelato|POLTRONA:Sedile con braccioli|PORCELLANA:Ceramica bianca e fine|PUZZLE:Si compone pezzo per pezzo|RADAR:Rileva gli aerei|RAVANELLO:Piccola radice rossa piccante|RENNA:Tira la slitta di Babbo Natale|ROSPO:Nelle fiabe diventa principe|RUGIADA:Goccioline del mattino|SALICE:Il piangente è un albero|SATELLITE:Orbita attorno a un pianeta|SCACCHIERA:Ha 64 caselle|SCIABOLA:Arma dalla lama curva|SEPPIA:Schizza inchiostro|SLITTA:Scivola sulla neve|SMERALDO:Gemma verde|STAGNO:Casa delle rane|STALATTITE:Pende dal soffitto della grotta|TAPIRO:Animale col muso a proboscide corta|TASSO:Animale a strisce bianche e nere sul muso|TELESCOPIO:Per osservare le stelle|TERMOMETRO:Misura la temperatura|TROTTOLA:Gira su se stessa|TUCANO:Ha un becco enorme e colorato|TURBANTE:Stoffa avvolta sul capo|UKULELE:Piccola chitarra hawaiana|VANIGLIA:Aroma dei dolci|VELIERO:Nave spinta dal vento|VIADOTTO:Ponte su una valle|VISCHIO:Ci si bacia sotto a Capodanno|ZAFFIRO:Gemma blu|ZENZERO:Radice piccante|ABBRACCIO:Si dà stringendo tra le braccia|ACQUARIO:Vasca per i pesci|AEROPORTO:Vi decollano gli aerei|AFFRESCO:Dipinto sull’intonaco fresco|AGENDA:Vi si annotano gli appuntamenti|ALIANTE:Vola senza motore|ALPINISTA:Scala le vette|ALTOPIANO:Pianura in quota|AMICIZIA:Legame tra amici|ANFITEATRO:Il Colosseo lo è|ANGOLO:Può essere retto|APRILE:Il mese degli scherzi|AQUILA:Rapace dalla vista acuta|AQUILONE:Vola legato a un filo|ARBITRO:Fischia i falli|ARCIPELAGO:Gruppo di isole|ARGENTO:Secondo metallo sul podio|ASCENSORE:Evita le scale|ASTRONOMO:Studia gli astri|ATLETA:Gareggia nello sport|AUTISTA:Guida per mestiere|BAGNINO:Sorveglia la spiaggia|BALLERINA:Danza sulle punte|BANCA:Custodisce i risparmi|BATTELLO:Barca per gite sul lago|BOSCAIOLO:Taglia gli alberi|BRONZO:La medaglia del terzo|BUFERA:Tempesta di vento|CALZOLAIO:Ripara le scarpe|CAMERIERE:Serve ai tavoli|CAMPEGGIO:Vacanza in tenda|CAMPIONE:Vince il titolo|CANNONE:Spara grosse palle|CAPANNA:Rifugio di legno e paglia|CARNEVALE:Festa delle maschere|CARROZZA:La trainano i cavalli|CARTOLINA:Si spedisce dalle vacanze|CASCATA:Salto d’acqua|CATTEDRALE:La chiesa del vescovo|CAVERNA:Ci vivevano gli uomini primitivi|CERAMICA:Argilla cotta e smaltata|CHEF:Capo cuoco|CICLISTA:Pedala nelle gare|COLAZIONE:Primo pasto del giorno|COLOMBA:Dolce di Pasqua|COMIGNOLO:Fuma sul tetto|CONFETTO:Si regala alle nozze|CONTADINO:Coltiva la terra|CORIANDOLI:Si lanciano a Carnevale|CORRIDOIO:Collega le stanze|CORTILE:Spazio aperto tra i palazzi|COSTA:Dove la terra incontra il mare|CUCCIOLO:Piccolo di animale|CUOCO:Prepara i piatti|DENTISTA:Cura le carie|DICEMBRE:Il mese di Natale|DIZIONARIO:Spiega le parole|DOGANA:Controlla alla frontiera|DOMENICA:Giorno di riposo|FABBRO:Lavora il ferro|FALEGNAME:Costruisce mobili|FATTORIA:Ha stalle e animali|FEBBRAIO:Il mese più corto|FERROVIA:Ha binari e stazioni|FIABA:Comincia con c’era una volta|FORNAIO:Si alza presto per il pane|FOTOGRAFO:Scatta immagini|FRONTIERA:Confine tra Stati|FRUTTETO:Campo di alberi da frutta|GALLERIA:Attraversa la montagna|GEMELLI:Nati nello stesso parto|GENNAIO:Apre l’anno|GHIACCIAIO:Fiume di ghiaccio|GIOCOLIERE:Lancia e riprende birilli|GIUDICE:Emette la sentenza|GIUGNO:Porta l’estate|GOLFO:Ampia insenatura|IDRAULICO:Ripara i tubi|ILLUSIONE:Inganno dei sensi|IMPERATORE:Augusto fu il primo di Roma|INCROCIO:Dove si incontrano le strade|INFERMIERE:Assiste i malati|LAMPIONE:Illumina la via|LAVANDINO:Ci si lavano le mani|LIBRERIA:Negozio di volumi|LUGLIO:Viene dopo giugno|MACELLAIO:Vende la carne|MAGGIO:Il mese delle rose|MANUBRIO:Si impugna in bicicletta|MARINAIO:Lavora sulle navi|MARZO:È pazzerello|MECCANICO:Aggiusta i motori|MERCATO:Ha le bancarelle|MOLO:Vi attraccano le barche|MONASTERO:Vi vivono i monaci|MUSICISTA:Suona per mestiere|NATALE:Si festeggia il 25 dicembre|NOVEMBRE:Il mese dei crisantemi|OFFICINA:Vi lavora il meccanico|OMBRELLONE:Fa ombra in spiaggia|OSPEDALE:Vi si curano i malati|OTTOBRE:Il mese della vendemmia|PALESTRA:Vi si fa ginnastica|PALOMBARO:Lavora sul fondo del mare|PANETTONE:Dolce natalizio milanese|PASQUA:Festa delle uova di cioccolato|PASSAPORTO:Serve per espatriare|PENISOLA:L’Italia lo è|PESCATORE:Usa canna e reti|PIANURA:La Padana è la più estesa d’Italia|PINACOTECA:Raccoglie dipinti|PISCINA:Vasca per nuotare|PITTORE:Usa tavolozza e tele|POETA:Scrive versi|POMPIERE:Spegne gli incendi|PORTICO:Passaggio coperto a colonne|POSTINO:Consegna le lettere|PROMESSA:Va mantenuta|QUARTIERE:Zona della città|RECINTO:Chiude il pascolo|RISTORANTE:Vi si cena fuori|RUSCELLO:Piccolo corso d’acqua|SABATO:Precede la domenica|SARTO:Cuce abiti su misura|SCIATORE:Scende sulla neve|SCOGLIERA:Costa rocciosa|SCULTORE:Modella statue|SENTIERO:Stretta via nei boschi|SETTEMBRE:Riaprono le scuole|SIPARIO:Si alza a teatro|SOFFITTA:Stanza sotto il tetto|SORGENTE:Dove nasce il fiume|SPAZZOLA:Liscia i capelli|STAZIONE:Vi fermano i treni|STUDENTE:Va a lezione|TRAGHETTO:Porta auto sulle isole|TRIBUNALE:Vi si fanno i processi|VENDEMMIA:Raccolta dell’uva|VETRINA:Espone la merce|VIGILE:Dirige il traffico|VILLAGGIO:Piccolo paese".split("|").map(x => x.split(":"));
+// Parole già uscite: vengono ricordate per non ripeterle
+const lette = () => { try { return JSON.parse(localStorage.getItem("cruci-usate")) || []; } catch (e) { return []; } };
+let giaUsate = null;
+// Elenco personale: una riga per parola, "PAROLA: definizione"
+const leggiElenco = testo => testo.split(/\r?\n/).map(riga => {
+  const m = riga.match(/^\s*([^:;=]+)[:;=](.+)$/); if (!m) return null;
+  const w = m[1].trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
+  return /^[A-Z]{2,10}$/.test(w) ? [w, m[2].trim().slice(0,100)] : null;
+}).filter(Boolean).slice(0,500);
+const testoMio = () => { try { return localStorage.getItem("cruci-mie") || ""; } catch (e) { return ""; } };
+function schema() {
+  const N = +el("#liv_cr")?.value || 10, quante = {10:9, 13:16, 15:24}[N] || 9, chiuso = el("#forma")?.value === "chiuso";
+  const g = new Map(), messe = [];
+  const prova = (w, r, c, o) => {
+    const dr = o ? 1 : 0, dc = 1-dr; let incroci = 0;
+    if (g.has(`${r-dr},${c-dc}`) || g.has(`${r+dr*w.length},${c+dc*w.length}`)) return false;
+    for (let k = 0; k < w.length; k++) {
+      const R1 = r+dr*k, C1 = c+dc*k, x = g.get(`${R1},${C1}`);
+      if (R1<0||C1<0||R1>=N||C1>=N) return false;
+      if (x) { if (x !== w[k]) return false; incroci++; }
+      else if (g.has(`${R1+dc},${C1+dr}`) || g.has(`${R1-dc},${C1-dr}`)) return false;
+    }
+    return incroci < w.length && (incroci > 0 || !messe.length);
+  };
+  if (!R || !giaUsate) giaUsate = new Set(lette());
+  if (VOCI_CR.filter(([w]) => !giaUsate.has(w)).length < 40) giaUsate.clear();
+  const ordine = [...mescola(VOCI_CR.filter(([w]) => !giaUsate.has(w))), ...mescola(VOCI_CR.filter(([w]) => giaUsate.has(w)))];
+  const mie = R ? (Array.isArray(R.mie) ? R.mie : []) : leggiElenco(testoMio());
+  const mieParole = new Set(mie.map(x => x[0]));
+  // prima le mie parole non ancora uscite, poi le altre
+  const candidate = [...mescola(mie.filter(([w]) => !giaUsate.has(w))), ...ordine.filter(([w]) => !mieParole.has(w))];
+  // Lo schema chiuso fa un secondo giro e cerca più incroci, così è più fitto
+  for (const [w,d] of chiuso ? [...candidate, ...candidate] : candidate) {
+    if (messe.length >= (chiuso ? Math.round(quante*1.4) : quante)) break;
+    if (messe.some(m => m.w === w)) continue;
+    const posti_ = [];
+    if (!messe.length) posti_.push([N/2|0,0,0]);
+    else for (const [k,l] of g) for (let j = 0; j < w.length; j++) if (w[j] === l) { const [r,c] = k.split(",").map(Number); posti_.push([r,c-j,0],[r-j,c,1]); }
+    const incroci_ = ([r,c,o]) => [...w].filter((l,k) => g.has(`${r+(o?k:0)},${c+(o?0:k)}`)).length;
+    const validi = mescola(posti_).filter(([r,c,o]) => prova(w,r,c,o));
+    const p = chiuso ? validi.sort((a,b) => incroci_(b)-incroci_(a))[0] : validi[0];
+    if (!p) continue;
+    const [r,c,o] = p; messe.push({w,d,r,c,o});
+    [...w].forEach((l,k) => g.set(`${r+(o?k:0)},${c+(o?0:k)}`, l));
+  }
+  messe.forEach(m => giaUsate.add(m.w));
+  salva("cruci-usate", JSON.stringify([...giaUsate]));
+  return {g, messe, N, chiuso};
+}
+G.cruci = { nome:"Cruciverba", voci:["Risolti"], voci2:["Giocatore 1","Giocatore 2"],
+  opz: scelta("liv_cr","Livello",[["10","Facile (10×10)"],["13","Medio (13×13)"],["15","Difficile (15×15)"]]) + scelta("forma","Schema",[["aperto","Aperto"],["chiuso","Chiuso, a caselle bianche e nere"]]) + '<details class="mie"><summary>Le mie parole</summary><label>Una per riga, per esempio GATTO: fa le fusa<textarea id="elenco" rows="6"></textarea></label><label>Oppure carica un file .txt<input type="file" id="file" accept=".txt,.csv,text/plain"></label><button class="btn" type="button" id="usa" data-locale="1">Salva e usa</button></details>',
+  regole:["Uno schema nuovo a ogni partita.","Online è una sfida: vince chi lo completa per primo."], consiglio:"Comincia dalle parole più corte.",
+  nuovo() {
+    el("#elenco").value = testoMio();
+    el("#file").onchange = async e => { const f = e.target.files[0]; if (f) el("#elenco").value = (await f.text()).slice(0,60000); };
+    el("#usa").onclick = () => {
+      const t = el("#elenco").value, n = leggiElenco(t).length;
+      if (t.trim() && !n) return dici("Nessuna riga valida: scrivi PAROLA: definizione");
+      salva("cruci-mie", t);
+      R && !ospite ? sessione("cruci") : avvia();
+      dici(R && ospite ? "Salvate. Online si usano le parole di chi crea la stanza." : `Parole tue caricate: ${n}`);
+    };
+    const {g, messe, N, chiuso} = schema(), t0 = Date.now(); let finito = false, spedito = false;
+    this.tocca = -1;
+    this.voci = R ? ["Giocatore 1","Giocatore 2"] : ["Risolti"]; mostraPunti();
+    messe.sort((a,b) => a.r-b.r || a.c-b.c);
+    const numeri = new Map(); messe.forEach(m => { const k = `${m.r},${m.c}`; if (!numeri.has(k)) numeri.set(k, numeri.size+1); m.n = numeri.get(k); });
+    el("#area").innerHTML = `<div class="cru ${chiuso ? "chiuso" : ""}" style="--n:${N}">${scala(N*N).map(i => { const k = `${i/N|0},${i%N}`; return g.has(k) ? `<label><small>${numeri.get(k)||""}</small><input data-k="${k}" aria-label="Riga ${(i/N|0)+1} colonna ${i%N+1}"></label>` : "<i></i>"; }).join("")}</div>${[0,1].map(o => `<h3>${o ? "Verticali" : "Orizzontali"}</h3>${messe.filter(m => m.o === o).map(m => `<p data-w="${messe.indexOf(m)}">${m.n}. ${String(m.d).replace(/&/g,"&amp;").replace(/</g,"&lt;")} (${m.w.length})</p>`).join("")}`).join("")}<div class="mosse"><button class="btn primario verifica" type="button" data-locale="1">Verifica</button></div>`;
+    dici("Completa il cruciverba");
+    // Cronometro sopra lo schema: si ferma quando il cruciverba è completato
+    q(".cru").insertAdjacentHTML("beforebegin", '<p class="crono-cr" role="timer" aria-label="Tempo trascorso">⏱ 00:00</p>');
+    const scorri = () => {
+      const c = q(".crono-cr"); if (!c) return;
+      const s = Math.floor((Date.now()-t0)/1000);
+      c.textContent = `⏱ ${String(s/60|0).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+      if (!finito && !spedito) dopo(scorri, 1000);
+    };
+    dopo(scorri, 1000);
+    this.consegna = s => { if (finito) return; finito = true; segna(s); dici(s === io ? "Hai vinto la sfida!" : "L’avversario ha finito per primo."); };
+    // Scrittura: avanza, torna indietro e illumina la definizione
+    const casella = (m,k) => q(`.cru input[data-k="${m.r+(m.o?k:0)},${m.c+(m.o?0:k)}"]`);
+    const celle_ = m => scala(m.w.length).map(k => casella(m,k));
+    let attiva = null;
+    const scegli = (x, cambia) => {
+      const con = messe.filter(m => celle_(m).includes(x));
+      if (!con.includes(attiva)) attiva = con[0];
+      else if (cambia && con.length > 1) attiva = con.find(m => m !== attiva);
+      qq(".cru input").forEach(y => y.parentNode.classList.toggle("parola-attiva", celle_(attiva).includes(y)));
+      qq("p[data-w]").forEach(p => p.classList.toggle("def-attiva", messe[p.dataset.w] === attiva));
+      const ora = q(".def-ora"); if (ora) ora.textContent = `${attiva.n} ${attiva.o ? "verticale" : "orizzontale"}: ${attiva.d}`;
+    };
+    const passo_ = (x, d) => { const y = celle_(attiva)[celle_(attiva).indexOf(x) + d]; if (y) y.focus(); return y; };
+    const indietro = x => { if (x.value) { x.value = ""; passo_(x,-1); } else { const y = passo_(x,-1); if (y) y.value = ""; } };
+    // Ogni casella è sempre toccabile; si scrive con la tastiera del gioco (o fisica)
+    let cur = null;
+    const scrivi_ = l => {
+      if (!cur || finito) return;
+      const x = cur;
+      if (l === "⌫") {
+        if (x.value) { x.value = ""; passo_(x,-1); } else { const y = passo_(x,-1); if (y) y.value = ""; }
+      } else { x.value = l; passo_(x,1); }
+      x.classList.remove("ok","no"); controlla();
+    };
+    qq(".cru input").forEach(x => {
+      x.readOnly = true; x.inputMode = "none";
+      let prima = false;
+      x.onpointerdown = () => prima = cur === x;
+      x.onfocus = () => { cur = x; scegli(x); };
+      x.onclick = () => { cur = x; scegli(x, prima); prima = false; x.focus(); };
+      x.onkeydown = e => {
+        const l = e.key === "Backspace" ? "⌫" : e.key.toUpperCase();
+        if (l === "⌫" || /^[A-Z]$/.test(l)) { e.preventDefault(); scrivi_(l); }
+      };
+    });
+    q(".cru").insertAdjacentHTML("afterend", `<div class="tastiera"><p class="def-ora" aria-live="polite">Tocca una casella</p>${["QWERTYUIOP","ASDFGHJKL","ZXCVBNM⌫"].map(r => `<div>${[...r].map(l => `<button type="button" data-locale="1" aria-label="${l === "⌫" ? "Cancella" : l}">${l}</button>`).join("")}</div>`).join("")}</div>`);
+    qq(".tastiera button").forEach(b => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => scrivi_(b.textContent); });
+    qq("p[data-w]").forEach(p => p.onclick = () => { attiva = messe[p.dataset.w]; const c = celle_(attiva); (c.find(x => !x.value) || c[0]).focus(); scegli(document.activeElement); });
+    q(".verifica").onclick = () => {
+      let giuste = 0;
+      const f = qq(".cru input");
+      f.forEach(x => { const ok = x.value.toUpperCase() === g.get(x.dataset.k); giuste += ok; x.classList.toggle("ok", ok); x.classList.toggle("no", !!x.value && !ok); });
+      if (giuste < f.length) dici(`Lettere giuste: ${giuste} su ${f.length}. In rosso quelle sbagliate.`);
+      else controlla();
+    };
+    const controlla = () => {
+      if (finito || spedito || !qq(".cru input").every(x => x.value.toUpperCase() === g.get(x.dataset.k))) return;
+      if (R) { spedito = true; if (io < 2) proponi({w:[1]}); }
+      else { finito = true; segna(0); dici(`Completato in ${Math.round((Date.now()-t0)/1000)} secondi!`); }
+    };
+  }
+};
+
+// --- Mastermind (fino a 4, con CPU) ---
+const PIOLI = ["🔴","🔵","🟢","🟡","🟣","🟠"];
+const esito_ = (a,b) => { const neri = a.filter((x,i) => x === b[i]).length; const tot = scala(6).reduce((s,k) => s + Math.min(a.filter(x => x===k).length, b.filter(x => x===k).length), 0); return neri*10 + tot-neri; };
+const tavolo4 = min => scelta("tot","Giocatori al tavolo",[2,3,4,1].filter(n => n >= min).map(n => [n,n])) + scelta("um","Di cui persone (il resto CPU)",[1,2,3,4].map(n => [n,n]));
+G.master = { nome:"Mastermind", voci:[], opz: tavolo4(1) + scelta("lung","Lunghezza del codice",[["4","4"],["5","5"],["6","6"]]) + scelta("pioli","Simboli",[["colori","Pallini colorati"],["numeri","Numeri"],["misti","Misti"]]) + scelta("lv","Livello CPU",[["0","Facile"],["1","Media"],["2","Difficile"]]),
+  regole:["Indovinate a turno il codice di 4, 5 o 6 simboli (possono ripetersi).","⚫ simbolo e posto giusti, ⚪ simbolo giusto nel posto sbagliato.","Tentativi a testa: 8, 10 o 12 secondo la lunghezza."], consiglio:"Cambia poche cose per volta per capire cosa conta.",
+  nuovo() {
+    inizia(this);
+    const P_ = {colori:PIOLI, numeri:["1️⃣","2️⃣","3️⃣","4️⃣","5️⃣","6️⃣"], misti:["🔴","🔵","🟢","1️⃣","2️⃣","3️⃣"]}[el("#pioli").value] || PIOLI;
+    const L = +el("#lung").value || 4, giri = 2*L, codici = scala(6**L).map(n => scala(L).map(k => Math.floor(n/6**k)%6));
+    const codice = scala(L).map(() => Math.floor(alea()*6)), storia_ = []; let t = 0, prov = [], fine = false;
+    const invio = p => {
+      const e = esito_(p, codice); storia_.push({t,p,e}); prov = [];
+      if (e === L*10) { fine = true; segna(t); } else if (storia_.length >= giri*POSTI.length) fine = true; else t = (t+1)%POSTI.length;
+      disegna();
+    };
+    const disegna = () => {
+      this.tocca = fine ? -1 : t;
+      tavolo(storia_.map(s => `<div class="riga-mm"><span class="chi-mm">${nomeP(s.t)}</span><span aria-label="Tentativo">${s.p.map(x => P_[x]).join("")}</span><span class="esito-mm" aria-label="Esito: ${s.e/10|0} neri, ${s.e%10} bianchi">${"⚫".repeat(s.e/10|0)}${"⚪".repeat(s.e%10) || (s.e ? "" : "–")}</span></div>`).join("") + (fine ? `<p>Codice: ${codice.map(x => P_[x]).join("")}</p>` : `<p class="parola">${scala(L).map(i => P_[prov[i]] || "◯").join("")}</p>`),
+        fine || t >= umani() ? [] : [...P_.map((c,i) => [c, () => { prov.push(i); prov.length === L ? invio(prov) : disegna(); }]), ["Cancella", () => { prov.pop(); disegna(); }]]);
+      dici(fine ? (storia_.at(-1).e === L*10 ? `${nomeP(t)} ha scoperto il codice!` : "Nessuno l’ha scoperto") : `Tocca a ${nomeP(t)}`);
+      if (!fine && t >= umani()) dopo(() => {
+        const lv = +el("#lv").value, note = lv === 2 ? storia_ : lv === 1 ? storia_.slice(-1) : [];
+        invio(rnd(codici.filter(c => note.every(s => esito_(s.p,c) === s.e))));
+      }, 800);
+    };
+    disegna();
+  }
+};
+
+// --- Campo minato (a turni) ---
+G.mine = { nome:"Campo minato", ...DUE, opz: AVV + scelta("dim","Campo",[["8","8×8"],["10","10×10"]]),
+  regole:["A turno scoprite una casella.","Chi tocca una mina perde. I numeri dicono quante mine ci sono intorno."], consiglio:"Cerca i numeri già circondati: lì le mine sono sicure.",
+  nuovo() {
+    const n = +el("#dim").value || 8, tot = n*n, mine = new Set(), viste = new Set(), quante = n === 8 ? 10 : 18; let t = 0, fine = false;
+    const vic = i => [-1,0,1].flatMap(a => [-1,0,1].map(b => [(i/n|0)+a, i%n+b])).filter(([r,c]) => r>=0&&c>=0&&r<n&&c<n).map(([r,c]) => r*n+c).filter(j => j !== i);
+    const num = i => vic(i).filter(j => mine.has(j)).length;
+    const apri_ = i => { if (viste.has(i)) return; viste.add(i); if (!num(i)) vic(i).forEach(apri_); };
+    const mossa = i => {
+      if (fine || viste.has(i)) return;
+      if (!mine.size) mescola(scala(tot).filter(j => j !== i)).slice(0,quante).forEach(j => mine.add(j));
+      if (mine.has(i)) { fine = true; segna(1-t); }
+      else { apri_(i); if (viste.size === tot-quante) { fine = true; segna(2); } else t = 1-t; }
+      disegna(i);
+    };
+    const disegna = ult => {
+      this.tocca = fine ? -1 : t;
+      el("#area").innerHTML = `<div class="campo-m" style="--n:${n}">${scala(tot).map(i => { const x = fine && mine.has(i) ? "💣" : viste.has(i) ? num(i) || "" : ""; return tasto(x, `Casella ${i+1}: ${viste.has(i) ? x || 0 : "coperta"}`, viste.has(i) ? "su" : ""); }).join("")}</div>`;
+      clic(".campo-m button", i => { if (!giocaCPU(t)) mossa(i); });
+      dici(fine ? (mine.has(ult) ? `Boom! Vince ${nome2(1-t)}` : "Campo liberato: patta") : `Turno: ${nome2(t)}`);
+      if (!fine && giocaCPU(t)) dopo(() => {
+        const note = new Set(), sicure = new Set();
+        for (let giro = 0; giro < 3; giro++) for (const i of viste) {
+          const ign = vic(i).filter(j => !viste.has(j)), m = ign.filter(j => note.has(j)).length;
+          if (ign.length === num(i)) ign.forEach(j => note.add(j)); else if (m === num(i)) ign.forEach(j => note.has(j) || sicure.add(j));
+        }
+        const libere = scala(tot).filter(i => !viste.has(i));
+        const meglio = libere.filter(i => !note.has(i));
+        mossa(sicure.size ? [...sicure][0] : rnd(meglio.length ? meglio : libere));
+      }, 700);
+    };
+    disegna();
+  }
+};
+
+// Squadre in 4: l'ordine di gioco fa sedere i compagni uno di fronte all'altro
+const SQUADRE = scelta("sq","Squadre (in 4)",[["0123","1+3 contro 2+4"],["0213","1+2 contro 3+4"],["0132","1+4 contro 2+3"]]);
+function squadre(n) {
+  const giro = n === 4 ? [..."" + (el("#sq")?.value || "0123")].map(Number) : [...Array(n).keys()];
+  const di = p => n === 4 ? giro.indexOf(p) % 2 : p;
+  const membri = s => [...Array(n).keys()].filter(p => di(p) === s);
+  return { di, membri, succ:(p,k=1) => giro[(giro.indexOf(p)+k)%n], nome: s => membri(s).map(nomeP).join(" e ") };
+}
+// --- Carte italiane ---
+const SEMI_IT = ["🪙","🏆","⚔️","🪵"], NOME_S = ["denari","coppe","spade","bastoni"];
+const mazzo40 = () => mescola(scala(40).map(i => ({v:i%10+1, s:i/10|0})));
+const cartaIt = c => `<span class="c" aria-label="${c.v} di ${NOME_S[c.s]}">${({1:"A",8:"F",9:"C",10:"R"})[c.v] || c.v}<br>${SEMI_IT[c.s]}</span>`;
+const manoHtml = m => `<div class="mano">${m.map(c => tasto(cartaIt(c), `${c.v} di ${NOME_S[c.s]}`)).join("")}</div>`;
+
+G.sette = { nome:"Sette e mezzo", voci:[], opz:tavolo4(1),
+  regole:["Avvicinati a 7½ senza superarlo, contro il banco (computer).","Figure mezzo punto, le altre il loro numero. Il re di denari (matta) vale quello che conviene.","Prima delle carte scegli la puntata. Il banco vince i pareggi; 7½ con due carte paga doppio."], consiglio:"Con 5 o più conviene spesso stare.",
+  nuovo() {
+    inizia(this);
+    const D = mazzo40(), M = POSTI.map(() => [D.pop()]), banco = [D.pop()], puntate = [];
+    const val = h => { const matta = h.some(c => c.s === 0 && c.v === 10); const base = h.filter(c => !(c.s === 0 && c.v === 10)).reduce((s,c) => s + (c.v > 7 ? .5 : c.v), 0);
+      if (!matta) return base; const ok = [.5,1,2,3,4,5,6,7].map(x => base+x).filter(x => x <= 7.5); return ok.length ? Math.max(...ok) : base+.5; };
+    const vista = (az, coperte) => tavolo(`<p>Banco ${banco.map(cartaIt).join("")} ${coperte ? "" : val(banco)}</p>` + M.map((m,i) => `<p>${nomeP(i)} (${puntate[i]}) ${m.map(cartaIt).join("")} ${val(m)}</p>`).join(""), az);
+    const gioca = p => {
+      if (p === POSTI.length) return chiudi();
+      this.tocca = p;
+      const tira = () => { M[p].push(D.pop()); val(M[p]) >= 7.5 ? gioca(p+1) : gioca(p); };
+      if (p >= umani()) return val(M[p]) < 5 ? tira() : gioca(p+1);
+      vista([["Carta", tira], ["Stai", () => gioca(p+1)]], true); dici(`${nomeP(p)}: hai ${val(M[p])}`);
+    };
+    const chiudi = () => {
+      this.tocca = -1;
+      while (val(banco) < 5) banco.push(D.pop());
+      const b = val(banco);
+      M.forEach((m,p) => { const v = val(m); segna(p, v <= 7.5 && (b > 7.5 || v > b) ? (v === 7.5 && m.length === 2 ? 2 : 1) * puntate[p] : -puntate[p]); });
+      vista([["Nuova mano", avvia]]); dici("Mano finita: il segnapunti mostra il saldo");
+    };
+    const punta = p => {
+      if (p === POSTI.length) return gioca(0);
+      if (p >= umani()) { puntate[p] = 10; return punta(p+1); }
+      this.tocca = p;
+      tavolo(`<p class="parola">${nomeP(p)}, quanto punti?</p>`, [5,10,20,50,100].map(v => [v, () => { puntate[p] = v; punta(p+1); }]));
+      dici("Fate le puntate");
+    };
+    punta(0);
+  }
+};
+
+const PRESA = {1:11, 3:10, 10:4, 9:3, 8:2}, FORZA = [2,4,5,6,7,8,9,10,3,1];
+G.briscola = { nome:"Briscola", voci:[], opz:tavolo4(2) + SQUADRE,
+  regole:["3 carte a testa; vince la presa la briscola più forte, altrimenti la carta più forte del primo seme.","Asso 11, tre 10, re 4, cavallo 3, fante 2.","In 4 si gioca a coppie, scelte dal menu Squadre. In 3 si toglie un due."], consiglio:"Conserva le briscole alte per prendere assi e tre.",
+  nuovo() {
+    inizia(this); visto = -1;
+    const n = POSTI.length, D = mazzo40(), SQ = squadre(n);
+    if (n === 3) D.splice(D.findIndex(c => c.v === 2), 1);
+    const br = D[0], M = POSTI.map(() => D.splice(-3)), pti = POSTI.map(() => 0), banco = []; let t = 0, ultima = "";
+    const batte = (a,b) => a.s === b.s ? FORZA.indexOf(a.v) > FORZA.indexOf(b.v) : a.s === br.s;
+    const migliore = () => banco.reduce((m,x) => batte(x.c,m.c) ? x : m);
+    G.briscola.mia = s => M[s].map(cartaIt).join("");
+    const info_ = () => `<p>Briscola ${cartaIt(br)} Mazzo: ${D.length}</p><p>${banco.map(x => `${nomeP(x.p)} ${cartaIt(x.c)}`).join(" ") || ultima}</p><p>${pti.map((v,i) => `${nomeP(i)}: ${v}`).join(" | ")}</p>`;
+    const gioca = i => {
+      banco.push({p:t, c:M[t].splice(i,1)[0]});
+      if (banco.length < n) { t = SQ.succ(t); return turno(); }
+      const w = migliore().p, v = banco.reduce((s,x) => s + (PRESA[x.c.v]||0), 0);
+      pti[w] += v; ultima = `${nomeP(w)} prende ${v} punti (${banco.map(x => `${x.c.v} ${NOME_S[x.c.s]}`).join(", ")})`; banco.length = 0; t = w;
+      scala(n).forEach(k => { if (D.length) M[SQ.succ(w,k)].push(D.pop()); });
+      if (M.every(m => !m.length)) return chiudi();
+      turno();
+    };
+    const chiudi = () => {
+      this.tocca = -1;
+      const sq = n === 4 ? [0,1].map(s => SQ.membri(s).reduce((a,p) => a+pti[p], 0)) : pti, top = Math.max(...sq), win = sq.indexOf(top), pari = sq.filter(x => x === top).length > 1;
+      if (!pari) SQ.membri(win).forEach(p => segna(p));
+      tavolo(info_(), [["Nuova mano", avvia]]);
+      dici(pari ? "Patta" : `${n === 4 ? "Vincono" : "Vince"} ${SQ.nome(win)} con ${top} punti`);
+    };
+    const turno = () => {
+      this.tocca = t;
+      if (t >= umani()) tavolo(info_());
+      if (t >= umani()) return dopo(() => {
+        const m = M[t], costo = c => (PRESA[c.v]||0)*3 + FORZA.indexOf(c.v) + (c.s === br.s ? 20 : 0);
+        let ord = scala(m.length).sort((a,b) => costo(m[a])-costo(m[b]));
+        const vinc = banco.length && banco.reduce((s,x) => s + (PRESA[x.c.v]||0), 0) >= 3 ? ord.find(i => batte(m[i], migliore().c)) : undefined;
+        gioca(vinc ?? ord[0]);
+      }, 800);
+      privato(t, () => { tavolo(info_() + manoHtml(M[t])); clic(".mano button", gioca); dici(`Tocca a ${nomeP(t)}`); });
+    };
+    turno();
+  }
+};
+
+const PRIMIERA = {7:21, 6:18, 1:16, 5:15, 4:14, 3:13, 2:12, 8:10, 9:10, 10:10};
+function prese(tavola, v) {
+  const uguali = tavola.filter(c => c.v === v);
+  if (uguali.length) return uguali.map(c => [c]);
+  const out = [];
+  const cerca_ = (da, scelte, resto) => { if (!resto) return out.push(scelte); for (let i = da; i < tavola.length; i++) if (tavola[i].v <= resto) cerca_(i+1, [...scelte, tavola[i]], resto-tavola[i].v); };
+  cerca_(0, [], v); return out;
+}
+G.scopa = { nome:"Scopa", voci:[], opz:tavolo4(2) + SQUADRE,
+  regole:["Prendi la carta di uguale valore o le carte la cui somma è uguale.","Punti: scope, carte, denari, settebello e primiera. Si vince a 11.","In 4 si gioca a coppie, scelte dal menu Squadre."], consiglio:"Cerca di non lasciare in tavola una somma di 10 o meno.",
+  nuovo() {
+    inizia(this); visto = -1;
+    const n = POSTI.length; let D = mazzo40();
+    while (D.slice(0,4).filter(c => c.v === 10).length > 2) D = mazzo40();
+    const tav = D.splice(0,4), M = POSTI.map(() => []), SQ = squadre(n), squadra = SQ.di, nS = n === 4 ? 2 : n;
+    const pile = scala(nS).map(() => []), scope = scala(nS).map(() => 0); let t = 0, ultimo = 0, diario = "";
+    const dai = () => M.forEach(m => m.push(...D.splice(0,3)));
+    G.scopa.mia = s => M[s].map(cartaIt).join("");
+    const info_ = () => `<p>In tavola: ${tav.map(cartaIt).join("") || "vuota"}</p><p>${diario}</p><p>Scope: ${scope.join(" - ")} | Mazzo: ${D.length}</p>`;
+    const gioca = (i, presa) => {
+      const c = M[t].splice(i,1)[0], s = squadra(t);
+      diario = `${nomeP(t)} gioca ${c.v} ${NOME_S[c.s]}`;
+      if (presa) {
+        presa.forEach(x => tav.splice(tav.indexOf(x),1)); pile[s].push(c, ...presa); ultimo = s; diario += " e prende";
+        if (!tav.length && (D.length || M.some(m => m.length))) { scope[s]++; diario += ": scopa!"; }
+      } else tav.push(c);
+      t = SQ.succ(t);
+      if (M.every(m => !m.length)) { if (!D.length) return chiudi(); dai(); }
+      turno();
+    };
+    const chiudi = () => {
+      this.tocca = -1; pile[ultimo].push(...tav.splice(0));
+      const punti_ = [...scope];
+      const chi = SQ.nome;
+      const righe = [];
+      // Assegna il punto e annota chi l'ha preso
+      const assegna = (nome, f, conta) => {
+        const v = pile.map(f), top = Math.max(...v), s = v.indexOf(top), pari = v.filter(x => x === top).length > 1;
+        if (!pari) punti_[s]++;
+        righe.push(`<p><strong>${nome}</strong>: ${pari ? "nessuno, pari" : chi(s)}${conta ? ` (${v.join(" - ")})` : ""}</p>`);
+      };
+      assegna("Carte", p => p.length, true); assegna("Denari", p => p.filter(c => c.s === 0).length, true); assegna("Settebello", p => p.some(c => c.s === 0 && c.v === 7) ? 1 : 0);
+      assegna("Primiera", p => scala(4).reduce((tot,s) => tot + Math.max(0, ...p.filter(c => c.s === s).map(c => PRIMIERA[c.v])), 0), true);
+      righe.push(...scope.map((v,s) => v ? `<p><strong>Scope</strong>: ${chi(s)} (${v})</p>` : ""));
+      punti_.forEach((v,s) => SQ.membri(s).forEach(p => segna(p,v)));
+      const tot = scala(nS).map(s => punti[pk()]?.[SQ.membri(s)[0]] || 0), top = Math.max(...tot);
+      tavolo(info_() + `<h3>Punti della mano</h3>${righe.join("")}${punti_.map((v,s) => `<p>${chi(s)}: ${v} punti</p>`).join("")}`, [["Nuova mano", avvia]]);
+      dici(top >= 11 && tot.filter(x => x === top).length === 1 ? `Partita vinta: ${chi(tot.indexOf(top))}!` : "Mano finita");
+    };
+    const turno = () => {
+      this.tocca = t;
+      if (t >= umani()) tavolo(info_());
+      if (t >= umani()) return dopo(() => {
+        let best = null;
+        M[t].forEach((c,i) => {
+          const pp = prese(tav, c.v);
+          (pp.length ? pp : [null]).forEach(p => {
+            const voto = p ? 10 + [c,...p].reduce((s,x) => s + 1 + (x.s === 0) + (x.v === 7 ? 3 : 0), 0) + (p.length === tav.length ? 20 : 0) : -c.v/10 - (c.s === 0) - (c.v === 7 ? 3 : 0) + (tav.reduce((s,x) => s+x.v, c.v) > 10 ? 2 : 0);
+            if (!best || voto > best.voto) best = {i,p,voto};
+          });
+        });
+        gioca(best.i, best.p);
+      }, 800);
+      privato(t, () => {
+        tavolo(info_() + manoHtml(M[t])); dici(`Tocca a ${nomeP(t)}`);
+        clic(".mano button", i => {
+          const pp = prese(tav, M[t][i].v);
+          if (pp.length < 2) return gioca(i, pp[0]);
+          tavolo(info_() + "<p>Quale presa?</p>", pp.map(p => [p.map(c => `${c.v} ${SEMI_IT[c.s]}`).join(" + "), () => gioca(i,p)]));
+        });
+      });
+    };
+    dai(); turno();
+  }
+};
+
 // ===== ONLINE con PeerJS (fino a 6 dispositivi) =====
 // Chi crea la stanza tiene la lista delle azioni e la invia a tutti; ogni dispositivo la ripete
 // con lo stesso seme casuale, quindi ottiene lo stesso mazzo, le stesse carte e lo stesso turno.
 const PREFISSO = "salagiochi-", LIB = "https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js";
 const AIUTO = "La rete potrebbe bloccare il collegamento diretto. Provate la stessa Wi-Fi o un’altra rete.";
-const MASSIMO = {tris:2, dama:2, scacchi:2, impiccato:2, navale:2, ultima:6, blackjack:6, poker:6, nomi:6, forza4:2, memory:2, morra:2, wordle:2, chi:2};
+const MASSIMO = {tris:2, dama:2, scacchi:2, impiccato:2, navale:2, ultima:6, blackjack:6, poker:6, nomi:6, forza4:2, memory:2, morra:2, wordle:2, chi:2, sudoku:4, cruci:2, master:4, mine:2, sette:4, scopa:4, briscola:4};
 let peer = null, ospite = false, codice = "", io = 0, fatto = null, riproduco = false, scadenza = 0, riprova = 0;
 const linee_ = new Map(); // collegamento -> {posto, visto}
 const posti = [];         // chiavi dei giocatori, nell'ordine dei posti
@@ -1434,7 +1882,7 @@ function prepara() {
     if (el("#avv")) el("#avv").value = "due";
     if (el("#tot")) { el("#tot").value = Math.max(R.o.tot || 4, R.n); el("#um").value = R.n; }
   }
-  delete punti[pk()]; monte = 0; G.impiccato.chi = 0; seme = R.seme;
+  delete punti[pk()]; monte = 0; G.impiccato.chi = 0; seme = R.seme; giaUsate = new Set(R.usate);
   R.g === "tris" ? nuovaPartita() : avvia();
   fatto = {e:R.e, n:0};
 }
@@ -1445,7 +1893,7 @@ function allinea() {
       const a = R.l[fatto.n];
       if (a.nuova) R.g === "tris" ? nuovaPartita() : avvia();
       else if (a.zero) { delete punti[pk()]; if (R.g !== "tris") mostraPunti(); else { punti_tris(); } }
-      else if (a.w) G.nomi.consegna?.(a.s, a.w);
+      else if (a.w) G[R.g].consegna?.(a.s, a.w);
       else { campi().forEach((c,i) => { if (a.v?.[i] !== undefined) c.value = a.v[i]; }); bottoni()[a.i]?.click(); }
     }
   });
@@ -1497,7 +1945,7 @@ function sessione(g) {
   const o = {};
   if (id === g && g !== "tris") document.querySelectorAll("#opz select, #extra").forEach(x => o[x.id] = x.value);
   R = {e:Date.now(), g, v:$("gioco").value, o, n:Math.max(1, Math.min(posti.length, MASSIMO[g])),
-       seme:Math.floor(Math.random()*2**31), l:[], collegati:linee_.size+1};
+       seme:Math.floor(Math.random()*2**31), mie:g === "cruci" ? leggiElenco(testoMio()) : [], usate:lette(), l:[], collegati:linee_.size+1};
   allinea(); diffondi();
 }
 // Solo chi ha creato la stanza: accetta un'azione se è il turno di quel posto
@@ -1612,8 +2060,9 @@ const invito = typeof location !== "undefined" && new URLSearchParams(location.s
 if (/^[a-z]{6}$/.test(invito || "")) setTimeout(() => { el(".rete").open = true; el("#codice").value = invito; collega(invito, true); }, 0);
 
 // ===== Navigazione =====
-const ICONE = { forza4:"M4 4h16v16H4zM9 9h.1M15 9h.1M9 15h.1M15 15h.1", memory:"M4 4h7v16H4zM13 4h7v16h-7z", morra:"M7 7l10 10M17 7L7 17M5 19h.1M19 19h.1", wordle:"M3 9h5v6H3zM10 9h4v6h-4zM16 9h5v6h-5z", chi:"M12 3a9 9 0 100 18 9 9 0 000-18zM9 10h.1M15 10h.1M8 15q4 3 8 0", ultima:"M7 3h10v18H7zM10 12l2-4 2 4-2 4z", blackjack:"M4 6l9-2 3 14-9 2zM14 5l6 2-3 12", poker:"M12 3c-8 7-9 9-7 12s6 1 6 0l-2 6h6l-2-6c0 1 4 3 6 0s1-5-7-12z", tris:"M9 3v18M15 3v18M3 9h18M3 15h18", impiccato:"M4 21h12M7 21V3h9v4M16 7a2 2 0 100 4 2 2 0 000-4zM16 11v6", dama:"M12 4a8 8 0 100 16 8 8 0 000-16zM12 8a4 4 0 100 8 4 4 0 000-8z", scacchi:"M7 21h10M9 21l1-9H8l1-4h2V6H9V4h2V2h2v2h2v2h-2v2h2l1 4h-2l1 9", nomi:"M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3", navale:"M3 15h18l-3 5H6zM8 15V9h8v6M12 9V4" };
+const ICONE = { sudoku:"M4 4h16v16H4zM4 9h16M4 15h16M9 4v16M15 4v16", cruci:"M4 10h16v4H4zM10 4h4v16h-4z", master:"M5 12h.1M10 12h.1M15 12h.1M20 12h.1", mine:"M12 7a6 6 0 100 12 6 6 0 000-12zM12 7V3M5 6l3 3", sette:"M5 6h6l-4 12M14 8l5 8M14 16l5-8", briscola:"M5 4h10v16H5zM15 7l5 2-4 11", scopa:"M15 3L9 13M6 12l8 5-4 5-8-5z", forza4:"M4 4h16v16H4zM9 9h.1M15 9h.1M9 15h.1M15 15h.1", memory:"M4 4h7v16H4zM13 4h7v16h-7z", morra:"M7 7l10 10M17 7L7 17M5 19h.1M19 19h.1", wordle:"M3 9h5v6H3zM10 9h4v6h-4zM16 9h5v6h-5z", chi:"M12 3a9 9 0 100 18 9 9 0 000-18zM9 10h.1M15 10h.1M8 15q4 3 8 0", ultima:"M7 3h10v18H7zM10 12l2-4 2 4-2 4z", blackjack:"M4 6l9-2 3 14-9 2zM14 5l6 2-3 12", poker:"M12 3c-8 7-9 9-7 12s6 1 6 0l-2 6h6l-2-6c0 1 4 3 6 0s1-5-7-12z", tris:"M9 3v18M15 3v18M3 9h18M3 15h18", impiccato:"M4 21h12M7 21V3h9v4M16 7a2 2 0 100 4 2 2 0 000-4zM16 11v6", dama:"M12 4a8 8 0 100 16 8 8 0 000-16zM12 8a4 4 0 100 8 4 4 0 000-8z", scacchi:"M7 21h10M9 21l1-9H8l1-4h2V6H9V4h2V2h2v2h2v2h-2v2h2l1 4h-2l1 9", nomi:"M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3", navale:"M3 15h18l-3 5H6zM8 15V9h8v6M12 9V4" };
 function apri(nuovo) {
+  el("#menu").open = false; el("#attuale").textContent = nuovo === "tris" ? "Tris" : G[nuovo].nome;
   id = nuovo; gen++; salva("sala-gioco", id);
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.g===id));
   el("#p-tris").hidden = id!=="tris"; el("#altro").hidden = id==="tris";
