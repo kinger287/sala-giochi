@@ -1854,25 +1854,30 @@ G.scopa = { nome:"Scopa", voci:[], opz:tavolo4(2) + SQUADRE,
     dai(); turno();
   }
 };
-
-// ===== ONLINE con PeerJS (fino a 6 dispositivi) =====
-// Chi crea la stanza tiene la lista delle azioni e la invia a tutti; ogni dispositivo la ripete
-// con lo stesso seme casuale, quindi ottiene lo stesso mazzo, le stesse carte e lo stesso turno.
-const PREFISSO = "salagiochi-", LIB = "https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js";
-const AIUTO = "La rete potrebbe bloccare il collegamento diretto. Provate la stessa Wi-Fi o un’altra rete.";
+// ===== ONLINE con Supabase Realtime Broadcast (fino a 6 dispositivi) =====
+const SUPABASE_URL = "https://nhmalfwnjeskfeysecel.supabase.co";
+const SUPABASE_KEY = "sb_publishable_y4jbYwSYGuto207RvooAfQ_amTq8gXE";
+const SB_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
+const AIUTO = "Controlla URL/chiave Supabase o riprova con un nuovo codice stanza.";
 const MASSIMO = {tris:2, dama:2, scacchi:2, impiccato:2, navale:2, ultima:6, blackjack:6, poker:6, nomi:6, forza4:2, memory:2, morra:2, wordle:2, chi:2, sudoku:4, cruci:2, master:4, mine:2, sette:4, scopa:4, briscola:4};
-let peer = null, ospite = false, codice = "", io = 0, fatto = null, riproduco = false, scadenza = 0, riprova = 0;
-const linee_ = new Map(); // collegamento -> {posto, visto}
-const posti = [];         // chiavi dei giocatori, nell'ordine dei posti
+
+let sb = null, canale = null, attivo = false, ospite = false, codice = "", io = 0, fatto = null, riproduco = false, hb = null;
+const presenti = new Map(); // chiave -> {posto, visto}
+const posti = [];
 let chiave; try { chiave = sessionStorage.getItem("sala-k"); } catch (e) {}
 chiave ||= Math.random().toString(36).slice(2); try { sessionStorage.setItem("sala-k", chiave); } catch (e) {}
+
 const info = t => el("#rete").textContent = t;
-const manda = (c, m) => { if (c.open) c.send(JSON.stringify(m)); };
-const diffondi = () => linee_.forEach((d, c) => manda(c, {t:"stato", s:R}));
 const muta = f => { riproduco = true; try { f(); } finally { riproduco = false; } };
 const bottoni = () => R.g === "tris" ? celle : [...document.querySelectorAll("#area button, #opz button")];
 const campi = () => [...document.querySelectorAll("#area input, #area select, #pr")];
 const tocca = () => R.g === "tris" ? (S.turno === "X" ? 0 : 1) : R.g === "dama" || R.g === "scacchi" ? G[R.g].turno : G[R.g].tocca;
+
+function manda(m) {
+  if (!canale || !attivo) return;
+  canale.send({ type: "broadcast", event: "msg", payload: m });
+}
+const diffondi = () => manda({ t: "stato", s: R });
 
 function prepara() {
   apri(R.g);
@@ -1884,7 +1889,7 @@ function prepara() {
   }
   delete punti[pk()]; monte = 0; G.impiccato.chi = 0; seme = R.seme; giaUsate = new Set(R.usate);
   R.g === "tris" ? nuovaPartita() : avvia();
-  fatto = {e:R.e, n:0};
+  fatto = { e: R.e, n: 0 };
 }
 function allinea() {
   muta(() => {
@@ -1892,7 +1897,7 @@ function allinea() {
     for (; fatto.n < R.l.length; fatto.n++) {
       const a = R.l[fatto.n];
       if (a.nuova) R.g === "tris" ? nuovaPartita() : avvia();
-      else if (a.zero) { delete punti[pk()]; if (R.g !== "tris") mostraPunti(); else { punti_tris(); } }
+      else if (a.zero) { delete punti[pk()]; if (R.g !== "tris") mostraPunti(); else punti_tris(); }
       else if (a.w) G[R.g].consegna?.(a.s, a.w);
       else { campi().forEach((c,i) => { if (a.v?.[i] !== undefined) c.value = a.v[i]; }); bottoni()[a.i]?.click(); }
     }
@@ -1900,7 +1905,7 @@ function allinea() {
   velo();
 }
 const punti_tris = () => el("#azzera").click();
-// Mostra a ciascuno solo le proprie carte o navi
+
 function velo() {
   if (!R) return;
   el("#chat").hidden = false;
@@ -1913,148 +1918,168 @@ function velo() {
   document.querySelectorAll("#opz select:not(#pr), #extra, #gioco, #modo").forEach(x => x.disabled = ospite);
   info(`Stanza ${codice}. Sei il Giocatore ${io+1}. Collegati: ${R.collegati}.`);
 }
-// ===== Chat: chi crea la stanza riceve i messaggi e li inoltra a tutti =====
+
 let storia = [], nonLetti = 0;
 function mostra(m) {
   const li = document.createElement("li"), chi = document.createElement("strong");
   chi.textContent = (m.da === io ? "Tu" : `Giocatore ${m.da+1}`) + ": ";
-  li.append(chi, String(m.x)); // solo testo, mai HTML
+  li.append(chi, String(m.x));
   el("#messaggi").append(li); el("#messaggi").scrollTop = 1e6;
   if (!el("#chat").open && m.da !== io) el("#nuovi").textContent = `(${++nonLetti} nuovi)`;
 }
 function pubblica(da, x) {
-  const m = {t:"chat", da, x:x.slice(0,200)};
+  const m = { t: "chat", da, x: x.slice(0,200) };
   storia.push(m); if (storia.length > 50) storia.shift();
-  linee_.forEach((d,c) => d.posto !== undefined && manda(c, m)); mostra(m);
+  manda(m); mostra(m);
 }
 function scrivi() {
   const x = el("#testo").value.trim();
   if (!x) return;
-  if (!peer) return info("Per chattare crea una stanza o entra in una stanza."), el(".rete").open = true;
+  if (!attivo) return info("Per chattare crea una stanza o entra in una stanza."), el(".rete").open = true;
   if (!ospite) pubblica(0, x);
-  else if ([...linee_.keys()].some(c => c.open)) linee_.forEach((d,c) => manda(c, {t:"chat", x}));
-  else return; // scollegato: il testo resta nel campo
+  else manda({ t: "chat", da: io, x });
   el("#testo").value = "";
 }
 el("#spedisci").onclick = scrivi;
 el("#testo").onkeydown = e => { if (e.key === "Enter") scrivi(); };
 el("#chat").ontoggle = () => { if (el("#chat").open) { nonLetti = 0; el("#nuovi").textContent = ""; el("#messaggi").scrollTop = 1e6; } };
 
-// Solo chi ha creato la stanza: nuova sessione di gioco
 function sessione(g) {
   const o = {};
   if (id === g && g !== "tris") document.querySelectorAll("#opz select, #extra").forEach(x => o[x.id] = x.value);
-  R = {e:Date.now(), g, v:$("gioco").value, o, n:Math.max(1, Math.min(posti.length, MASSIMO[g])),
-       seme:Math.floor(Math.random()*2**31), mie:g === "cruci" ? leggiElenco(testoMio()) : [], usate:lette(), l:[], collegati:linee_.size+1};
+  const collegati = Math.min(6, 1 + [...presenti.values()].filter(v => Date.now() - v.visto < 20000).length);
+  R = {
+    e: Date.now(), g, v: $("gioco").value, o,
+    n: Math.max(1, Math.min(posti.length || 1, MASSIMO[g])),
+    seme: Math.floor(Math.random()*2**31),
+    mie: g === "cruci" ? leggiElenco(testoMio()) : [],
+    usate: lette(), l: [], collegati
+  };
   allinea(); diffondi();
 }
-// Solo chi ha creato la stanza: accetta un'azione se è il turno di quel posto
 function accetta(a, s) {
   if (!R || s >= R.n || !a) return;
   if (!a.nuova && !a.zero && !a.w && tocca() !== -1 && tocca() !== s) return;
-  R.l.push({...a, s}); allinea(); diffondi();
+  R.l.push({ ...a, s }); allinea(); diffondi();
 }
-const proponi = a => ospite ? linee_.forEach((d,c) => manda(c, {t:"azione", e:R.e, a})) : accetta(a, 0);
+const proponi = a => ospite ? manda({ t: "azione", e: R.e, da: io, a }) : accetta(a, 0);
 
-function ricevi(c, testo) {
-  let m; try { m = JSON.parse(testo); } catch (e) { return; }
-  const d = linee_.get(c); if (!d) return; d.visto = Date.now();
-  if (m.t === "chat" && typeof m.x === "string") {
-    if (ospite) mostra(m); else if (d.posto !== undefined) pubblica(d.posto, m.x);
-    return;
-  }
-  if (m.t === "storia" && ospite && Array.isArray(m.l)) { el("#messaggi").innerHTML = ""; m.l.forEach(mostra); return; }
+function caricaSb() {
+  if (window.supabase?.createClient) return Promise.resolve();
+  return new Promise((ok, no) => {
+    const s = document.createElement("script");
+    s.src = SB_LIB; s.onload = ok; s.onerror = () => { s.remove(); no(); };
+    document.head.append(s);
+  });
+}
+
+function gestisci(m) {
+  if (!m || typeof m !== "object") return;
+  if (m.k) presenti.set(m.k, { visto: Date.now() });
+
   if (!ospite) {
     if (m.t === "ciao" && typeof m.k === "string") {
       let p = posti.indexOf(m.k); const nuovo = p < 0;
-      if (nuovo) { if (posti.length >= 6) return manda(c, {t:"pieno"}); p = posti.push(m.k) - 1; }
-      d.posto = p; manda(c, {t:"tu", io:p}); manda(c, {t:"storia", l:storia});
-      if (nuovo) sessione(R.g); else { R.collegati = linee_.size+1; diffondi(); velo(); }
-    } else if (m.t === "azione" && m.e === R.e && d.posto) accetta(m.a, d.posto);
-  } else if (m.t === "tu") { io = m.io; d.accolto = true; velo(); }
-  else if (m.t === "stato" && Object.hasOwn(MASSIMO, m.s?.g) && Array.isArray(m.s.l)) { R = m.s; allinea(); }
-  else if (m.t === "pieno") { esci(); info("Stanza piena: ci sono già 6 giocatori."); }
+      if (nuovo) {
+        if (posti.length >= 6) return manda({ t: "pieno", per: m.k });
+        p = posti.push(m.k) - 1;
+      }
+      manda({ t: "tu", per: m.k, io: p });
+      manda({ t: "storia", per: m.k, l: storia });
+      R.collegati = Math.min(6, posti.length);
+      if (nuovo) sessione(R.g); else { diffondi(); velo(); }
+    } else if (m.t === "azione" && R && m.e === R.e && m.da > 0) {
+      accetta(m.a, m.da);
+    } else if (m.t === "chat" && typeof m.x === "string" && m.da > 0) {
+      pubblica(m.da, m.x);
+    }
+  } else {
+    if (m.t === "tu" && m.per === chiave) { io = m.io; velo(); }
+    else if (m.t === "storia" && m.per === chiave && Array.isArray(m.l)) {
+      el("#messaggi").innerHTML = ""; m.l.forEach(mostra);
+    } else if (m.t === "stato" && Object.hasOwn(MASSIMO, m.s?.g) && Array.isArray(m.s.l)) {
+      R = m.s; allinea();
+    } else if (m.t === "chat" && typeof m.x === "string") {
+      mostra(m);
+    } else if (m.t === "pieno" && m.per === chiave) {
+      esci(); info("Stanza piena: ci sono già 6 giocatori.");
+    }
+  }
 }
-function usa(c) {
-  c.on("open", () => {
-    clearTimeout(scadenza); linee_.set(c, {visto:Date.now()});
-    if (ospite) manda(c, {t:"ciao", k:chiave});
-  });
-  c.on("data", d => ricevi(c, d));
-  c.on("close", () => perso(c)); c.on("error", () => perso(c));
-}
-function perso(c) {
-  if (!linee_.delete(c) && !ospite) return;
-  if (!peer) return;
-  info(ospite ? "Disconnesso. Riprovo…" : "Un giocatore si è disconnesso. Lo aspetto…");
-  if (ospite) { clearTimeout(riprova); riprova = setTimeout(chiama, 3000); }
-}
-setInterval(() => linee_.forEach((d,c) => {
-  manda(c, {t:"ping"});
-  if (ospite && !d.accolto) manda(c, {t:"ciao", k:chiave});
-  if (Date.now() - d.visto > 15000) { c.close(); perso(c); }
-}), 3000);
-function chiama() {
-  if (!peer || peer.destroyed || [...linee_.keys()].some(c => c.open)) return;
-  linee_.clear(); clearTimeout(scadenza);
-  usa(peer.connect(PREFISSO + codice, {reliable:true}));
-  scadenza = setTimeout(() => { info("Errore rete. " + AIUTO); chiama(); }, 15000);
-}
-const libreria = () => window.Peer ? Promise.resolve() : new Promise((ok, no) => {
-  const s = document.createElement("script"); s.src = LIB; s.onload = ok; s.onerror = () => { s.remove(); no(); };
-  document.head.append(s);
-});
+
 async function collega(c, comeOspite) {
-  esci(); codice = c; ospite = comeOspite; info("Collegamento in corso…");
-  try { await libreria(); } catch (e) { return info("Errore rete: non riesco a caricare PeerJS. " + AIUTO); }
-  if (codice !== c || peer) return;
-  peer = ospite ? new Peer() : new Peer(PREFISSO + c);
-  peer.on("open", () => {
-    if (ospite) return chiama();
-    if (!R) { io = 0; posti.push(chiave); sessione(id); }
-    info(`In attesa degli amici. Codice: ${codice}`);
-  });
-  peer.on("connection", n => ospite ? n.close() : usa(n));
-  peer.on("disconnected", () => setTimeout(() => peer && !peer.destroyed && peer.reconnect(), 2000));
-  peer.on("error", e => {
-    if (e.type === "peer-unavailable") { info("Stanza non trovata. Riprovo…"); linee_.clear(); clearTimeout(scadenza); riprova = setTimeout(chiama, 4000); }
-    else info("Errore rete (" + e.type + "). " + AIUTO);
+  if (!SUPABASE_URL.startsWith("https://") || SUPABASE_KEY.startsWith("INCOLLA_")) {
+    return info("Inserisci prima SUPABASE_URL e SUPABASE_KEY nel file index.html.");
+  }
+  esci(); codice = c; ospite = comeOspite; info("Collegamento a Supabase…");
+  try { await caricaSb(); } catch (e) { return info("Errore: impossibile caricare supabase-js. " + AIUTO); }
+  if (codice !== c) return;
+
+  sb = sb || window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  canale = sb.channel("sala-" + c, { config: { broadcast: { self: false } } });
+  canale.on("broadcast", { event: "msg" }, ({ payload }) => gestisci(payload));
+  canale.subscribe(stato => {
+    if (stato === "SUBSCRIBED") {
+      attivo = true;
+      if (!ospite) {
+        io = 0; posti.length = 0; posti.push(chiave);
+        sessione(id);
+        info(`Stanza pronta. Codice: ${codice}`);
+      } else {
+        manda({ t: "ciao", k: chiave });
+        info(`Entrato in ${codice}, attendo l’host…`);
+      }
+      clearInterval(hb);
+      hb = setInterval(() => {
+        if (!attivo) return;
+        if (ospite) manda({ t: "ciao", k: chiave });
+        else if (R) {
+          const attivi = [...presenti.values()].filter(v => Date.now() - v.visto < 20000).length + 1;
+          R.collegati = Math.min(6, Math.max(1, attivi));
+          diffondi(); velo();
+        }
+      }, 4000);
+    } else if (stato === "CHANNEL_ERROR" || stato === "TIMED_OUT") {
+      info("Errore canale Supabase. " + AIUTO);
+    }
   });
 }
+
 function esci() {
-  clearTimeout(riprova); clearTimeout(scadenza);
-  const p = peer; peer = null; R = null; fatto = null; codice = ""; linee_.clear(); posti.length = 0;
+  clearInterval(hb); hb = null; attivo = false;
+  if (canale && sb) { sb.removeChannel(canale); }
+  canale = null; R = null; fatto = null; codice = ""; posti.length = 0; presenti.clear();
   storia = []; el("#messaggi").innerHTML = "";
-  if (p) { p.destroy(); apri(id); info("Sei uscito dalla stanza."); }
 }
+
 el("#crea").onclick = () => collega([...Array(6)].map(() => "abcdefghmnprstuvz"[Math.floor(Math.random()*17)]).join(""), false);
 el("#entra").onclick = () => {
   const c = el("#codice").value.trim().toLowerCase();
   /^[a-z]{6}$/.test(c) ? collega(c, true) : info("Il codice è di 6 lettere.");
 };
-el("#esci").onclick = esci;
+el("#esci").onclick = () => { esci(); apri(id); info("Sei uscito dalla stanza."); };
 el("#copia").onclick = async () => {
   if (!codice) return info("Prima crea una stanza.");
   if (!location.protocol.startsWith("http")) return info(`Il link funziona solo da un sito web. Codice: ${codice}`);
   const link = `${location.origin}${location.pathname}?room=${codice}`;
   try { await navigator.clipboard.writeText(link); info("Link copiato."); } catch (e) { info("Copia questo link: " + link); }
 };
-// Ogni tocco sul gioco diventa un'azione condivisa
+
 document.addEventListener("click", e => {
-  if (!peer || riproduco) return;
+  if (!attivo || riproduco) return;
   const b = e.target.closest("nav button, #nuova, #n2, #azzera, #z2, #griglia .cella, #area button, #opz button");
   if (!b || b.dataset.locale) return;
   e.preventDefault(); e.stopImmediatePropagation();
   if (!R) return;
   if (b.closest("nav")) return ospite ? info("Il gioco lo sceglie chi ha creato la stanza.") : sessione(b.dataset.g);
-  if (b.matches("#nuova, #n2")) return proponi({nuova:1});
-  if (b.matches("#azzera, #z2")) return proponi({zero:1});
+  if (b.matches("#nuova, #n2")) return proponi({ nuova: 1 });
+  if (b.matches("#azzera, #z2")) return proponi({ zero: 1 });
   if (tocca() !== -1 && tocca() !== io) return;
   const i = bottoni().indexOf(b);
-  if (i >= 0) proponi({i, v:campi().map(c => c.value)});
+  if (i >= 0) proponi({ i, v: campi().map(c => c.value) });
 }, true);
 document.addEventListener("change", e => {
-  if (peer && !riproduco && !ospite && R && e.target.matches("#opz select:not(#pr), #extra, #gioco, #modo")) sessione(R.g);
+  if (attivo && !riproduco && !ospite && R && e.target.matches("#opz select:not(#pr), #extra, #gioco, #modo")) sessione(R.g);
 });
 const invito = typeof location !== "undefined" && new URLSearchParams(location.search).get("room")?.toLowerCase();
 if (/^[a-z]{6}$/.test(invito || "")) setTimeout(() => { el(".rete").open = true; el("#codice").value = invito; collega(invito, true); }, 0);
@@ -2087,3 +2112,4 @@ apri(ultimo === "tris" || G[ultimo] ? ultimo : "tris");
 </script>
 </body>
 </html>
+
